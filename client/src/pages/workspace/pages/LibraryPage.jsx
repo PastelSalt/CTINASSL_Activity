@@ -20,7 +20,7 @@ export default function LibraryPage() {
   const [kind, setKind] = useQueryParam('kind', 'all')
   const [project, setProject] = useQueryParam('project', 'all')
   const [final, setFinal] = useQueryParam('final')
-  const [mode, setMode] = useQueryParam('mode', 'grid')
+  const [mode, setMode] = useQueryParam('mode', 'list')
   const [search, setSearch] = useState('')
 
   const reading = doc ? get('file', doc) : null
@@ -35,7 +35,7 @@ export default function LibraryPage() {
 
   return (
     <>
-      <PageHeader title="Library" description="Notes, documents, and files from every project in one place." action={<PreviewAction label="Add file" variant="primary" />} />
+      <PageHeader title="Library" description="Notes, documents, and files from every project in one place." action={<PreviewAction label="Add file" variant="quiet" />} />
       <StateGate empty={{ title: 'Your library is empty', body: 'Notes and files you add to a project appear here.', action: <PreviewAction label="Add file" variant="primary" /> }}>
         <Toolbar search={search} onSearch={setSearch} placeholder="Search files and notes"
           filter={{ count: filterCount, onReset: reset, content: (
@@ -46,12 +46,12 @@ export default function LibraryPage() {
             </>
           ) }}>
           <div className="segmented" role="group" aria-label="Layout">
-            <button type="button" aria-pressed={mode === 'grid'} onClick={() => setMode(null)}><LayoutGrid size={15} aria-hidden="true" /> Grid</button>
-            <button type="button" aria-pressed={mode === 'list'} onClick={() => setMode('list')}><List size={15} aria-hidden="true" /> List</button>
+            <button type="button" aria-pressed={mode === 'list'} onClick={() => setMode(null)}><List size={15} aria-hidden="true" /> List</button>
+            <button type="button" aria-pressed={mode === 'grid'} onClick={() => setMode('grid')}><LayoutGrid size={15} aria-hidden="true" /> Grid</button>
           </div>
         </Toolbar>
         <SplitLayout panel={selected && <FilePanel file={selected} onClose={() => setSelect(null)} />}>
-          {!list.length ? <NoResults onClear={reset} /> : mode === 'list' ? (
+          {!list.length ? <NoResults onClear={reset} /> : mode !== 'grid' ? (
             <ul className="rows">{list.map((f) => (
               <li key={f.id}>
                 <button type="button" className={`row row--button ${select === f.id ? 'row--selected' : ''}`} onClick={() => open(f.id)} aria-pressed={select === f.id}>

@@ -23,7 +23,7 @@ Tsumugi connects the *why* behind your work to the *what you made*. A project ha
 ### 1.2 What this demo does not do
 
 - It does not save anything. Items you add last until you reload the page.
-- Buttons such as Edit, Mark done, and Add file open a **Preview only** dialog. They show where the action will live but do not change data.
+- You can change tasks in this visit (mark done, change status, move, set a date, flag), and every change has an **Undo**. Other actions, such as editing a project or adding a file, open a **Preview** dialog that says what the real product would do. Nothing is saved.
 - It has no sign-in, sync, notifications, or file upload yet.
 
 ## 2. Getting around
@@ -57,8 +57,10 @@ Press **Ctrl+K** (or **Cmd+K** on a Mac), or select the search box in the top ba
 
 ### 2.4 Keyboard shortcuts
 
-- **Q:** open Quick add (when you are not typing in a field).
+- **Q:** open Quick add (when you are not typing in a field). A single-key shortcut, so it can be turned off (see 12.1).
+- **?:** show the list of shortcuts, with a search box. Also single-key.
 - **Ctrl+K or Cmd+K:** open the command palette.
+- **Ctrl+Z or Cmd+Z:** undo the last change (up to 20, this visit only).
 - **Esc:** close a dialog, a menu, or a details panel.
 - **Enter** in Quick add: add the task. The dialog stays open so you can add another.
 
@@ -67,6 +69,7 @@ Press **Ctrl+K** (or **Cmd+K** on a Mac), or select the search box in the top ba
 Select your name at the bottom of the left rail. The menu holds:
 
 - **Account and preferences:** profile and preferences.
+- **Keyboard shortcuts:** opens the list of shortcuts.
 - **Developer tools:** shows or hides the developer bar (see 12.2).
 - **Help:** opens this guide.
 - **Legal:** Privacy Policy, Terms of Service, and Cookie and Local Storage policy.
@@ -107,16 +110,17 @@ Some labels are flags that sit next to a status: **Blocked**, **High priority**,
 
 ### 3.4 Dates
 
-Due dates show as plain words: Today, Tomorrow, In 3 days, or the date. Overdue items say how many days late they are. Hover over a date to see the exact day. In this demo, "today" is fixed at 12 November 2026 so the sample data always makes sense.
+Due dates show as plain words: Today, Tomorrow, In 3 days, or the date. Only overdue items and blocked tasks are coloured; Today is bold and later dates are quiet grey. Overdue items say how many days late they are. Hover over a date to see the exact day. In this demo, "today" is fixed at 12 November 2026 so the sample data always makes sense.
 
 ## 4. Home
 
 Home answers: what needs me today, and what is coming?
 
-- **Three figures:** Due today, Overdue, and In progress.
+- **Headline:** one sentence that states how things stand, for example "3 tasks need you" (shown in red when something is overdue), "2 tasks due today", or "You are all caught up". Under it, a line of figures: overdue, due today, and in progress. Select the headline to open Tasks.
 - **Today:** overdue tasks, tasks due today, and tasks you are already doing. Select a task to open it in Tasks.
 - **Up next:** tasks and milestones due in the next seven days.
 - **Your projects:** your most recently opened projects with progress. Select **New project** to start one.
+- **Changes this visit:** appears once you have changed a task; lists the latest changes with an **Undo last change** button.
 - **Recent:** the last records you touched.
 
 ### 4.1 First run
@@ -148,7 +152,7 @@ Tasks is the one place to see all your work. It has four views, chosen from the 
 
 ### 6.1 Today
 
-- Groups: **Overdue**, **Today**, and **In progress**.
+- Groups: **Overdue**, **Today**, and **In progress**. Each task is two lines: the title with its due date at the right, and a quiet line with the project, High priority, subtasks done, and Blocked.
 - An **inline add** field at the top adds a task due today. Type and press Enter.
 
 ### 6.2 Upcoming
@@ -161,7 +165,7 @@ A month grid of your tasks and milestones. See section 7.
 
 ### 6.4 All
 
-Every task in one list, with open tasks first and overdue tasks on top. Finished tasks are folded into a **Done** section you can expand.
+Every task in one list, with open tasks first and overdue tasks on top. Finished tasks are folded into a **Done** section you can expand. On Today, a task you finish stays visible in a **Done this visit** group so you can see where it went; Undo moves it back.
 
 Use the **List / Board** switch to change layout. Board shows three columns: To do, Doing, and Done.
 
@@ -171,9 +175,18 @@ Use the **List / Board** switch to change layout. Board shows three columns: To 
 - Select **Filter** to narrow by project (and by status in the All view). The Filter button shows how many filters are active, and **Clear filters** resets them.
 - Your view, filters, and selected task are kept in the address bar, so you can bookmark or share a link to exactly what you see.
 
-### 6.6 The task panel
+### 6.6 Changing a task, and Undo
 
-Select a task to open its panel. On wide screens the panel docks on the right; on smaller screens it slides up from the bottom. The panel shows the status, flags, notes, due date, milestone, subtasks, and the **Why it exists / What it becomes** block. Its buttons (Edit task, Change status, Mark blocked) are preview only in this demo. Press **Esc** or the close button to dismiss it.
+You can change a task without leaving the list:
+
+- Select the **circle** at the left of a task to mark it done, and select it again to reopen it.
+- Open the task panel for more: set the status (To do, Doing, Done), pick a due date, **Move to tomorrow**, and tick **Blocked** or **High priority**.
+
+Every change shows a message at the bottom left (above the bottom bar on a phone) with an **Undo** button. The message stays for ten seconds and pauses while you point at it or focus it; **Dismiss** closes it. If you miss it, press **Ctrl+Z** (Cmd+Z) to undo the last change, up to 20 times. Changes last until you reload; the sample data comes back.
+
+### 6.7 The task panel
+
+Select a task to open its panel. On wide screens the panel docks on the right; on smaller screens it slides up from the bottom. The panel shows the status, flags, notes, due date, milestone, subtasks, and the **Why it exists / What it becomes** block. Edit task is a preview in this demo; the other controls work. Press **Esc** or the close button to dismiss it.
 
 ## 7. Calendar
 
@@ -181,7 +194,7 @@ The calendar is a view inside Tasks. Open **Tasks**, then choose **Calendar**.
 
 ### 7.1 Reading the calendar
 
-- Weeks start on Monday. Today is outlined.
+- Weeks start on Monday by default (you can change it to Sunday in Account). Today is outlined.
 - Each day lists the tasks due that day as small pills. Milestones that fall due that day are shown with a flag icon.
 - Done tasks are crossed out. Overdue tasks are tinted. High priority tasks carry an arrow.
 - A day with more items than fit shows "+N more". On a phone, a day shows a count dot instead of pills.
@@ -192,6 +205,17 @@ The calendar is a view inside Tasks. Open **Tasks**, then choose **Calendar**.
 - **Previous / Next:** change month.
 - **Today:** jump back to the current month.
 - The month is kept in the address bar as `?month=2026-11`.
+
+### 7.2.1 With the keyboard
+
+The month is one stop in the Tab order. Once you are in it:
+
+- **Arrow keys** move by day and by week.
+- **Home** and **End** go to the start and end of the week.
+- **Page Up** and **Page Down** change month and keep the day number.
+- **Enter** selects the day and shows its agenda below.
+
+The first day of the week (Monday or Sunday) comes from Account > Preferences and changes the Calendar at once.
 
 ### 7.3 The day agenda
 
@@ -229,9 +253,11 @@ Open a project from its card. The header shows the name, a short description, th
 
 ### 9.1 Overview
 
+- **Progress statement:** "1 of 7 tasks done" with a bar, and one line for requirements complete and file count.
+- **Next milestone.**
 - **Phases:** a row showing where the project is, such as Concept, Outline, Chapter one, Review, Release.
-- **Three figures:** tasks done, requirements complete, and files.
-- **Next milestone**, **About** (objective, dates, tags), and **Recent changes**.
+- **Recent changes.**
+- **About** (objective, dates, tags) comes last and is deliberately quiet.
 
 ### 9.2 Work
 
@@ -239,7 +265,7 @@ Tasks grouped by milestone. Each group shows the milestone state, due date, and 
 
 ### 9.3 Specs
 
-Requirements. Each row shows its ID, title, how many acceptance criteria are met, and how much work and how many files are linked. A row can show **No work yet** when no task is linked.
+Requirements, as a list or, with the **Coverage** switch, as a table showing for each requirement how many tasks carry it and whether it has a final file. Each row shows its ID, title, how many acceptance criteria are met, and how much work and how many files are linked. A row can show **No work yet** when no task is linked.
 
 Open a requirement to read its description and acceptance criteria. A requirement is only complete when it is **Met**, **Verified**, has at least one linked task, and has a **Final file**. The gaps are listed in its panel so you know what is missing.
 
@@ -255,7 +281,7 @@ A feed of changes, newest first, grouped by day. Select a change to see what was
 
 The Library gathers every note, document, image, data file, and link from all projects.
 
-- **Grid / List** switch layouts.
+- **List / Grid** switch layouts. The list is the default; the grid shows larger tiles.
 - **Search** matches file names and tags.
 - **Filter** by type, project, and **Final files only**.
 - Select a file to see its panel. For files, the panel has **Download** and **Mark as final file** (preview only).
@@ -285,6 +311,10 @@ Under the cards, **By project** compares status, health, and progress. **How the
 ### 12.1 Account
 
 Open the account menu, then **Account and preferences**. You can edit your name and email, the first day of the week, density, reminders, and motion. This page is a preview: edits show an **Edited** chip and a **Reset** link, but nothing is saved.
+
+The **Appearance** card has a **Theme** setting: Follow my device (the default), Light, or Dark. It changes the workspace at once; the landing and sign-in pages stay light. Like everything else in the demo it is not saved, so a reload goes back to following your device.
+
+The **Keyboard** card turns the single-key shortcuts (Q and ?) on or off. Turn them off if you use speech input or press keys by accident. Ctrl+K and Ctrl+Z always work.
 
 ### 12.2 Developer tools
 
@@ -340,15 +370,17 @@ Developer tools are for reviewing the designed screens. Most people never need t
 
 ## 14. On a phone or tablet
 
+From 768px wide (a tablet or a narrow window) the workspace shows the slim icon rail on the left instead of the bottom bar; below that it uses the phone layout described here.
+
 - The bottom bar has Home, Projects, Tasks, and Library, with a round **+** in the middle for Quick add.
 - The account button is at the top right. It includes Insights, Help, and the legal links.
-- Detail panels slide up from the bottom. Filters open as a bottom sheet.
+- Detail panels slide up from the bottom and behave like a dialog: the page behind is paused until you close the panel with Esc or the close button. Filters open as a bottom sheet.
 - The calendar shows a count per day. Select a day to read its agenda.
 - Everything works with touch and with a keyboard.
 
 ## 15. Accessibility
 
-- Every control can be reached and used with the keyboard. Dialogs trap focus and return it when closed.
+- Every control can be reached and used with the keyboard. Single-key shortcuts can be turned off. Dialogs trap focus and return it when closed.
 - Status is shown with an icon and a word as well as colour.
 - Text is never smaller than 12 pixels, and controls are at least 24 pixels square.
 - Motion is gentle. If your device is set to reduce motion, animations are turned off.
@@ -358,11 +390,11 @@ Developer tools are for reviewing the designed screens. Most people never need t
 
 ### Why did my task disappear?
 
-Tasks and projects you add in the demo last only for the visit. Reloading the page removes them. Use **Reset sample data** in the developer bar to clear them on purpose.
+Tasks and projects you add, and changes you make to tasks, last only for the visit. Reloading the page removes them. Use **Undo** (Ctrl+Z) to step back, or **Reset sample data** in the developer bar to clear everything on purpose.
 
 ### Why does a button say "Preview only"?
 
-The action is not connected yet. The dialog shows where it will live and confirms that nothing was changed.
+The action is not in the demo yet. The dialog says what the real product would do and confirms that nothing was changed.
 
 ### Why is today 12 November 2026?
 

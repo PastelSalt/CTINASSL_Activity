@@ -270,6 +270,7 @@ Requested by the owner during review; the section numbers above describe the fin
 - **Help page** at `/help` rendering `docs/individual-workspace-guide.md` (single source), reachable from the account menu and the palette.
 - **Shell rework:** account menu moved to the rail footer; top bar gained the date and due-today and overdue chips; the page footer was removed and the legal links moved into the account menu; Insights is listed in the menu only on phones.
 - **Filter popover** anchors to the button's right edge (and becomes a bottom sheet on phones); **dialogs** received their own spacing tokens (they render outside the workspace wrapper), larger padding, a title and lede hierarchy, and a sticky action row.
+- **Alignment with the mobile app (degrees A to C, safest first):** design tokens (control border at 3:1, tone variables, roles, motion, opt-in dark palette); colour only for overdue and blocked; quiet text buttons (one loud button per screen); no duplicated page titles; Home headline block instead of figure boxes; two-line task rows; project Overview with the progress statement first and About last; Library defaults to a list.
 - **Visual audit fixes:** 12px minimum for small buttons, eyebrows, and `<small>`; darker muted text colour; 24px minimum target sizes for standalone links.
 
 ## Implementation status (Revision 3)

@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { BarChart3, CalendarDays, ChevronsUpDown, CircleHelp, Plus, Scale, Search, Settings, TerminalSquare, TriangleAlert, User } from 'lucide-react'
+import { BarChart3, CalendarDays, Info, X, Keyboard, ChevronsUpDown, CircleHelp, Plus, Scale, Search, Settings, TerminalSquare, TriangleAlert, User } from 'lucide-react'
 import { legalLinks } from '../../components/public/legalLinks'
 import { useQueryParam } from '../../hooks/useQueryParam'
 import { modules, mobileBar } from './nav'
 import { useWorkspace } from './context'
 import { resetSession, sessionCount } from './data/store'
 import { figures } from './data/selectors'
+import { shortcutLabel } from '../../lib/keys'
 import { DEMO_TODAY } from './data/format'
 
 const isActive = (pathname, href) => pathname === href || (href === '/projects' && pathname.startsWith('/projects/'))
@@ -21,7 +22,7 @@ function NavLink({ item, pathname }) {
 }
 
 function AccountMenu({ pathname, placement }) {
-  const { dev, setDev } = useWorkspace()
+  const { dev, setDev, openShortcuts } = useWorkspace()
   const menuRef = useRef(null)
   useEffect(() => { if (menuRef.current) menuRef.current.open = false }, [pathname])
   useEffect(() => {
@@ -44,6 +45,7 @@ function AccountMenu({ pathname, placement }) {
         {!rail && <a href="/insights"><BarChart3 size={15} aria-hidden="true" /> Insights</a>}
         <a href="/account"><Settings size={15} aria-hidden="true" /> Account and preferences</a>
         <a href="/help"><CircleHelp size={15} aria-hidden="true" /> Help</a>
+        <button type="button" onClick={openShortcuts}><Keyboard size={15} aria-hidden="true" /> Keyboard shortcuts</button>
         <button type="button" onClick={() => setDev(!dev)} aria-pressed={dev}><TerminalSquare size={15} aria-hidden="true" /> Developer tools: {dev ? 'on' : 'off'}</button>
         <div className="ws-menu__group" role="group" aria-label="Legal policies">
           <p><Scale size={13} aria-hidden="true" /> Legal</p>
@@ -92,7 +94,7 @@ function TopBar({ pathname }) {
     <header className="ws-topbar">
       <a className="brand ws-topbar__brand" href="/home" aria-label="Tsumugi home"><span className="brand__mark">ts</span></a>
       <button className="ws-search" type="button" aria-label="Search or jump to" aria-haspopup="dialog" aria-keyshortcuts="Control+K" onClick={openPalette}>
-        <Search size={16} aria-hidden="true" /><span>Search projects, tasks and files…</span><kbd>Ctrl K</kbd>
+        <Search size={16} aria-hidden="true" /><span>Search projects, tasks and files…</span><kbd>{shortcutLabel('K')}</kbd>
       </button>
       <TopStatus />
       <div className="ws-topbar__account"><AccountMenu pathname={pathname} placement="top" /></div>
@@ -117,6 +119,17 @@ function MobileBar({ pathname }) {
   )
 }
 
+/** One line, once per visit: this is a demo, and what that means (PLAN-A-05 W6). */
+function DemoNote({ onDismiss }) {
+  return (
+    <p className="demo-note" role="note">
+      <Info size={16} aria-hidden="true" />
+      <span>This is a demo with sample data. You can add and change tasks; nothing is saved when you leave.</span>
+      <button type="button" className="demo-note__close" aria-label="Dismiss this note" onClick={onDismiss}><X size={16} aria-hidden="true" /></button>
+    </p>
+  )
+}
+
 function DevBar() {
   const [state, setState] = useQueryParam('preview')
   return (
@@ -133,7 +146,7 @@ function DevBar() {
 }
 
 export default function WorkspaceShell({ pathname, children }) {
-  const { dev } = useWorkspace()
+  const { dev, demoNote, dismissDemoNote } = useWorkspace()
 
   // Soft shadow under the top bar once the page has scrolled.
   useEffect(() => {
@@ -153,7 +166,8 @@ export default function WorkspaceShell({ pathname, children }) {
       <Rail pathname={pathname} />
       <div className="ws-main">
         <TopBar pathname={pathname} />
-        <main className="ws-content" id="ws-content">
+        <main className="ws-content" id="ws-content" tabIndex={-1}>
+          {demoNote && <DemoNote onDismiss={dismissDemoNote} />}
           {dev && <DevBar />}
           {children}
         </main>

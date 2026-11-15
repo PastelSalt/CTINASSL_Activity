@@ -1,19 +1,34 @@
 import { useEffect, useRef } from 'react'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { ArrowUpRight, Search, SlidersHorizontal, X } from 'lucide-react'
 import { usePageMeta } from '../../../hooks/usePageMeta'
 import { useCountUp, useInkSlide, usePageEntrance, usePanelEntrance, useViewChangeMotion } from '../useWorkspaceMotion'
 import { useWorkspace } from '../context'
+
+const PREVIEW_COPY = {
+  'Edit task': ['Editing tasks isn’t in the demo yet', 'In the real product you would change the title, notes, subtasks, and links here. In this demo you can already mark a task done, change its status, move it to tomorrow, or set its date and flags.'],
+  'Edit milestone': ['Editing milestones isn’t in the demo yet', 'In the real product you would change a milestone’s title, dates, and the tasks it groups. The demo shows milestones read-only.'],
+  'Mark done': ['Milestones close from their tasks', 'In the real product a milestone is done when you mark it, and it shows as Done once its tasks are finished. In this demo, finish its tasks to see its progress change.'],
+  'Mark met': ['Marking a requirement met isn’t in the demo yet', 'In the real product this records that the acceptance criteria are satisfied and updates the project’s coverage. The demo shows requirements read-only.'],
+  'Mark verified': ['Verifying isn’t in the demo yet', 'In the real product you tick Verified once you have checked the result yourself, which counts towards coverage. The demo shows this read-only.'],
+  'Link work': ['Linking work isn’t in the demo yet', 'In the real product you would connect tasks and files to this requirement so you can see what is behind it. The demo shows the links that already exist.'],
+  'Edit project': ['Editing projects isn’t in the demo yet', 'In the real product you would change the name, objective, dates, and phase here. You can create a project from a template today (it lasts for this visit).'],
+  'Add file': ['Adding files isn’t in the demo yet', 'In the real product you would upload a file or write a note and link it to a project and its requirements. Files here are sample data; nothing is uploaded.'],
+  'Add requirement': ['Adding requirements isn’t in the demo yet', 'In the real product you would write what must be true when the project is done, then add acceptance criteria. The demo shows sample requirements.'],
+  Download: ['Downloading isn’t in the demo yet', 'In the real product this downloads the file. The demo shows only the file’s details, and no files are stored.'],
+  Edit: ['Editing documents isn’t in the demo yet', 'In the real product you would edit the Markdown and save a new version, which appears in History. In the demo you can read the document and view its source.'],
+}
 
 /** Button that opens the preview-only dialog (PLAN-A-04 section 1). Never performs the action. */
 export function PreviewAction({ label, icon: Icon = ArrowUpRight, title, body, variant = 'secondary', iconOnlyOnMobile = false }) {
   const { preview } = useWorkspace()
   return (
     <button
-      className={`button button--small ${variant === 'primary' ? 'button--primary' : 'button--secondary'}${iconOnlyOnMobile ? ' ws-action--collapse' : ''}`}
+      className={`button button--small ${variant === 'primary' ? 'button--primary' : variant === 'quiet' ? 'button--quiet' : 'button--secondary'}${iconOnlyOnMobile ? ' ws-action--collapse' : ''}`}
       type="button"
       aria-haspopup="dialog"
       aria-label={iconOnlyOnMobile ? label : undefined}
-      onClick={() => preview(title || `${label} isn’t connected yet`, body || 'This is a layout preview of the action. Nothing is created, changed, or saved in the demo.')}
+      onClick={() => { const copy = PREVIEW_COPY[label]; preview(title || copy?.[0] || `${label} isn’t in the demo yet`, body || copy?.[1] || 'This shows where the action will live. Nothing is created, changed, or saved in the demo.') }}
     >
       <Icon size={16} aria-hidden="true" /><span>{label}</span>
     </button>
@@ -145,6 +160,15 @@ export function DetailPanel({ title, kicker, onClose, children, actions }) {
   const ref = useRef(null)
   const panelRef = useRef(null)
   usePanelEntrance(panelRef)
+  // Below 1280px the panel covers the page, so it behaves as a modal dialog: everything behind it is inert
+  // (not focusable, hidden from assistive technology). Docked above 1280px it is a side region and the page stays live.
+  const docked = useMediaQuery('(min-width: 1280px)')
+  useEffect(() => {
+    if (docked) return undefined
+    const behind = [...document.querySelectorAll('.ws-rail, .ws-topbar, .ws-tabs, .ws-split__main')]
+    behind.forEach((element) => { element.inert = true })
+    return () => behind.forEach((element) => { element.inert = false })
+  }, [docked])
 
   useEffect(() => {
     const opener = document.activeElement
@@ -160,7 +184,7 @@ export function DetailPanel({ title, kicker, onClose, children, actions }) {
   return (
     <>
       <div className="ws-scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="ws-panel" ref={panelRef} aria-label={`${title} details`}>
+      <aside className="ws-panel" ref={panelRef} aria-label={`${title} details`} {...(docked ? {} : { role: 'dialog', 'aria-modal': true })}>
         <div className="ws-panel__head">
           <div>{kicker && <p className="eyebrow">{kicker}</p>}<h2 tabIndex={-1} ref={ref}>{title}</h2></div>
           <button className="ws-icon-button" type="button" aria-label="Close details" onClick={onClose}><X size={18} aria-hidden="true" /></button>

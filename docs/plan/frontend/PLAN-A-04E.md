@@ -85,4 +85,6 @@ Status control, Edit, Block, Quick add (session-only add allowed, per PLAN-A-04L
 
 **Built:** inline add field on Today, Upcoming grouped by day, All with a List/Board switch and a collapsed Done section, one control row with search and a Filter popover, a task panel with the Why it exists / What it becomes block, session-only tasks labelled.
 
-**Not verified:** row line counts at 1024px and on mobile; 390 and 1536px.
+**Changed after review (2026-11-15):** task rows are two lines at every width (title with due date at the right; quiet line with project, High, subtasks, Blocked); only overdue and blocked are coloured. Row line counts are now fixed by layout.
+
+**Not verified:** 390 and 1536px.

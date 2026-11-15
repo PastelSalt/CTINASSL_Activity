@@ -83,4 +83,6 @@ Edit project, Archive (confirmation layout), per-tab `Add` buttons.
 
 **Differences (why the unticked items above stay open):** the project name appears in both the breadcrumb and the heading; Overview shows a "Requirements complete" figure rather than a Specs summary line with a link; task rows inside the project still show a High priority flag (priority is limited to High, not removed).
 
+**Changed after review (2026-11-15):** the breadcrumb is only a "Projects" back link, so the project name appears once; Overview opens with the progress statement and bar, then next milestone, phases, recent changes, and a quiet About; Edit project is a quiet button.
+
 **Not verified:** 390 and 1536px.

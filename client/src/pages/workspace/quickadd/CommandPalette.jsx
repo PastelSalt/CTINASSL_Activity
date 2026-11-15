@@ -6,19 +6,20 @@ import { modules } from '../nav'
 import { data } from '../data/store'
 import { activeProjects, recents } from '../data/selectors'
 
-export default function CommandPalette({ open, onClose, onQuickAdd, onNewProject }) {
+export default function CommandPalette({ open, onClose, onQuickAdd, onNewProject, onShortcuts }) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
 
   const items = useMemo(() => {
     const go = (to) => () => { onClose(); navigate(to) }
     const base = [
-      { id: 'a-quick', group: 'Actions', label: 'Quick add a task', run: onQuickAdd },
+      { id: 'a-quick', group: 'Actions', label: 'Quick add a task', hint: 'Q', run: onQuickAdd },
       { id: 'a-project', group: 'Actions', label: 'New project', run: onNewProject },
       ...modules.map((m) => ({ id: `g-${m.href}`, group: 'Go to', label: m.label, run: go(m.href) })),
       { id: 'g-account', group: 'Go to', label: 'Account', run: go('/account') },
       { id: 'g-calendar', group: 'Go to', label: 'Calendar', run: go('/tasks?view=calendar') },
       { id: 'g-help', group: 'Go to', label: 'Help', run: go('/help') },
+      { id: 'a-shortcuts', group: 'Actions', label: 'Keyboard shortcuts', hint: '?', run: onShortcuts },
       ...activeProjects().map((p) => ({ id: p.id, group: 'Projects', label: p.name, run: go(`/projects/${p.id}`) })),
       ...data().files.map((f) => ({ id: f.id, group: 'Library', label: f.name, run: go(f.body ? `/library?doc=${f.id}` : `/library?select=${f.id}`) })),
     ]
@@ -28,7 +29,7 @@ export default function CommandPalette({ open, onClose, onQuickAdd, onNewProject
       return [...base.filter((i) => recentIds.has(i.id)).map((i) => ({ ...i, group: 'Recent' })), ...base.filter((i) => i.group === 'Actions' || i.group === 'Go to')]
     }
     return base.filter((i) => i.label.toLowerCase().includes(q)).slice(0, 12)
-  }, [query, onClose, onQuickAdd, onNewProject])
+  }, [query, onClose, onQuickAdd, onNewProject, onShortcuts])
 
   const active = Math.min(index, Math.max(items.length - 1, 0))
   const onKey = (event) => {
@@ -48,7 +49,7 @@ export default function CommandPalette({ open, onClose, onQuickAdd, onNewProject
           {items.map((item, i) => {
             const header = item.group !== lastGroup ? <li role="presentation" className="palette__group" key={`h-${item.group}-${i}`}>{item.group}</li> : null
             lastGroup = item.group
-            return [header, <li role="option" id={`pal-${item.id}`} aria-selected={i === active} key={`${item.group}-${item.id}`} className={i === active ? 'palette__item palette__item--active' : 'palette__item'} onMouseMove={() => setIndex(i)} onClick={item.run}>{item.label}</li>]
+            return [header, <li role="option" id={`pal-${item.id}`} aria-selected={i === active} key={`${item.group}-${item.id}`} className={i === active ? 'palette__item palette__item--active' : 'palette__item'} onMouseMove={() => setIndex(i)} onClick={item.run}><span>{item.label}</span>{item.hint && <kbd className="palette__hint">{item.hint}</kbd>}</li>]
           })}
           {!items.length && <li role="presentation" className="palette__empty">No matches for “{query}”.</li>}
         </ul>

@@ -6,6 +6,11 @@ import * as base from './fixtures'
 // Nothing is persisted or sent anywhere.
 
 let session = { projects: [], milestones: [], tasks: [] }
+let edits = {}          // in-session changes to tasks, by id (Quick actions with Undo)
+let history = []        // undo stack, at most HISTORY_LIMIT entries
+let toast = null        // { key, message, canUndo } shown by components/Toast.jsx
+let toastSeq = 0
+const HISTORY_LIMIT = 20
 let sequence = 0
 let version = 0
 let cache = null
@@ -14,7 +19,7 @@ const listeners = new Set()
 const build = () => ({
   projects: [...base.projects, ...session.projects],
   milestones: [...base.milestones, ...session.milestones],
-  tasks: [...base.tasks, ...session.tasks],
+  tasks: [...base.tasks, ...session.tasks].map((task) => (edits[task.id] ? { ...task, ...edits[task.id], edited: true } : task)),
   requirements: base.requirements,
   files: base.files,
   changes: base.changes,
@@ -37,7 +42,7 @@ const subscribe = (listener) => {
 /** Re-renders the caller whenever session data changes. */
 export const useStoreVersion = () => useSyncExternalStore(subscribe, () => version)
 
-export const sessionCount = () => session.tasks.length + session.projects.length
+export const sessionCount = () => session.tasks.length + session.projects.length + Object.keys(edits).length
 
 export function addTask(partial) {
   const id = `s-t${++sequence}`
@@ -63,5 +68,43 @@ export function addProject(project, milestones = [], tasks = []) {
 
 export function resetSession() {
   session = { projects: [], milestones: [], tasks: [] }
+  edits = {}
+  history = []
+  toast = null
   emit()
+  emitToast()
+}
+
+/* ---------- In-session task changes with Undo (PLAN-A-05 W4). Nothing is stored beyond this page. ---------- */
+const toastListeners = new Set()
+const emitToast = () => toastListeners.forEach((listener) => listener())
+export const subscribeToast = (listener) => { toastListeners.add(listener); return () => toastListeners.delete(listener) }
+export const getToast = () => toast
+export const dismissToast = () => { toast = null; emitToast() }
+export const canUndo = () => history.length > 0
+/** Changes made in this visit, newest first (for the Home list). */
+export const getHistory = () => [...history].reverse()
+
+/** Applies `patch` to a task and records how to undo it. `message` is shown in the toast. */
+export function changeTask(id, patch, message) {
+  history = [...history.slice(-(HISTORY_LIMIT - 1)), { id, before: edits[id], message }]
+  edits = { ...edits, [id]: { ...(edits[id] || {}), ...patch } }
+  toast = { key: ++toastSeq, message, canUndo: true }
+  emit()
+  emitToast()
+}
+
+/** Reverts the most recent change. Returns the revert message, or null when there is nothing to undo. */
+export function undoLast() {
+  const entry = history[history.length - 1]
+  if (!entry) return null
+  history = history.slice(0, -1)
+  const next = { ...edits }
+  if (entry.before === undefined) delete next[entry.id]
+  else next[entry.id] = entry.before
+  edits = next
+  toast = { key: ++toastSeq, message: 'Change undone', canUndo: history.length > 0 }
+  emit()
+  emitToast()
+  return 'Change undone'
 }

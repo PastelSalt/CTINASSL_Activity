@@ -66,6 +66,6 @@ The matrix scrolls horizontally with a sticky first column; below 768px it becom
 
 **Built:** requirement list with ID, criteria progress, linked task and file counts, and gap labels; a panel with acceptance criteria and the Why it exists / What it becomes block; two statuses and a Verified flag.
 
-**Not built:** the opt-in **Coverage matrix** view (`CoverageMatrix`) and the List | Coverage switch. Coverage is available as a number on Insights. Gap labels are text with a dashed outline, without an icon (hence the unticked item).
+**Added 2026-11-15:** the opt-in **Coverage** view (List | Coverage switch, `?mode=coverage`) with a Task and a Final file column; gaps are text with a warning icon in the matrix. In the list view gap labels are still text with a dashed outline and no icon (hence the unticked item above).
 
 **Not verified:** 390 and 1536px.

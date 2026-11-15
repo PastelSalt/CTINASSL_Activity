@@ -46,3 +46,10 @@ export function formatBytes(bytes) {
 }
 
 export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+/** ISO date `n` days after the demo day (negative for before). */
+export const addDays = (n, from = DEMO_TODAY) => {
+  const d = toDate(from)
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

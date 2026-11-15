@@ -55,7 +55,7 @@ export default function ProjectsPage() {
 
   return (
     <>
-      <PageHeader title="Projects" description="Everything you are working on, with its next step." action={<button className="button button--primary button--small" type="button" onClick={openNewProject}><Plus size={16} aria-hidden="true" /> New project</button>} />
+      <PageHeader title="Projects" description="Everything you are working on, with its next step." action={<button className="button button--quiet button--small" type="button" onClick={openNewProject}><Plus size={16} aria-hidden="true" /> New project</button>} />
       <ViewTabs tabs={VIEWS} value={view} onChange={(v) => setView(v === 'list' ? null : v)} label="Project views" />
       <StateGate empty={{ title: 'No projects yet', body: 'Start from a template and the first steps are filled in.', action: <button className="button button--small button--primary" type="button" onClick={openNewProject}>New project</button> }}>
         <Toolbar search={search} onSearch={setSearch} placeholder="Search projects"

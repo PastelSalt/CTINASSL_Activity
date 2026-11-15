@@ -80,6 +80,6 @@ Status control on a row (changes nothing; dialog explains), and Quick add (see P
 
 **Built as planned:** three figures (Due today, Overdue, In progress); Today (overdue, due today, doing); Up next (7 days, tasks and milestones); Your projects with progress; Recent; first-run checklist (three skippable steps) and a positive empty state when nothing is due; `?preview=empty|loading|error` states.
 
-**Differences:** the Quick add button in the header is hidden on phones because the bottom bar already has the centre add button. The first-run checklist is part of Home, not a separate component. Top-bar chips (due today, overdue) now repeat the two key numbers on every page.
+**Changed after review (2026-11-15):** the three figure boxes were replaced by a single headline ("3 tasks need you", red when anything is overdue) with a line of figures, linking to Tasks. **Differences:** the Quick add button in the header is hidden on phones because the bottom bar already has the centre add button. The first-run checklist is part of Home, not a separate component. Top-bar chips (due today, overdue) now repeat the two key numbers on every page.
 
 **Not verified:** the exact first-viewport contents at 1280x720 and 390px (measured only that the first row sits near the fold at 375px); 390 and 1536px.

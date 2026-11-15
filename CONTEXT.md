@@ -10,7 +10,7 @@ The frontend is a complete static demo: landing, legal, auth, and an **individua
 
 Rules that apply to all work:
 
-- Frontend only for now: no authentication, API, database, persistence, uploads, or analytics. Write actions open a **Preview only** dialog. Quick add and templates may use **session-only** in-memory state (`data/store.js`), always labelled and lost on reload.
+- Frontend only for now: no authentication, API, database, persistence, uploads, or analytics. Tasks can be changed in memory with Undo (Ctrl/Cmd+Z, 20 steps); other write actions open a **Preview** dialog with specific wording. Quick add and templates may use **session-only** in-memory state (`data/store.js`), always labelled and lost on reload.
 - The individual workspace never shows team concepts (people, assignees, roles, access). A team workspace is a future, separate type.
 - Keep `LOG.md`, `CODEMAP.md`, and `README.md` current with every change ([`INSTRUCTIONS.md`](INSTRUCTIONS.md)).
 - Visual language: Fredoka, warm paper canvas, flat colour (no gradients), ink outlines for selected elements, pastel accents, Lucide icons, 12px minimum text, targets of at least 24px, restrained motion that respects `prefers-reduced-motion`.
@@ -43,7 +43,7 @@ Old workspace paths redirect: `/dashboard` to `/home`, `/milestones` to `/projec
 ## Where things are
 
 - Workspace code: `client/src/pages/workspace/` (shell, provider, pages, components, `quickadd/`, `data/`). Sample data is `data/fixtures.js`; every derived number lives in `data/selectors.js`; the demo date is fixed at 2026-11-12 in `data/format.js`.
-- Plans: `docs/plan/frontend/PLAN-A-01` to `PLAN-A-04L`, each with an implementation-status section.
+- Plans: `docs/plan/frontend/PLAN-A-01` to `PLAN-A-04L`, each with an implementation-status section, and `PLAN-A-05` (UX plan: everything that does not need a person is built (W1 to W9, W11, W12, W13 partly, W15, W16, W19); what is left needs people: the walkthroughs in `docs/testing/ux-walkthrough-checklist.md`, a real dark-mode device check, the user sessions (W17), the Home title test (W18), and W14 only if sessions show the Quick add syntax is missed).
 - Research behind the workspace restructure: [`RESEARCH.md`](RESEARCH.md).
 - User-facing guide (single source for the Help page): [`docs/individual-workspace-guide.md`](docs/individual-workspace-guide.md).
 
@@ -54,10 +54,11 @@ Old workspace paths redirect: `/dashboard` to `/home`, `/milestones` to `/projec
 - About 15 status labels in one small vocabulary (`data/status.js`).
 - Developer scaffolding (preview states, reset sample data) is hidden behind `?dev`, the account menu, or Account.
 - Calendar is a Tasks view, not a sixth destination.
+- The workspace has a Light/Dark/Follow-my-device theme (default follows the device; landing and auth stay light). The web follows the mobile app's design tokens (`tsumugi-mobile/docs/REFERENCE-WEB-ALIGNMENT.md`). Degrees A and B are done (tokens, 3:1 control borders via `--control-border`, tone variables, reduced-motion swap, text scale); the opt-in dark palette exists but has no switch. Degree C is done for the safe items (colour only for exceptions, quiet buttons, no duplicate titles, Home headline, two-line task rows, project Overview order, Library list default). Open: grouped lists with counts and sticky headers, in-place actions with Undo, quick-add chips, settings that apply at once, the tip, workspace motion, and the theme switch (degrees D to F).
 
 ## Known gaps and next steps
 
-- Not built from the plans: the requirement Coverage matrix (04F), compare "unsupported" state (04H), "Not enough data" messaging on Insights (04J), Account view tabs (04K), `workspaceId` and `canAccess()` in the fixtures.
+- Not built from the plans: Account view tabs (04K; Account is one page of cards), `workspaceId` and `canAccess()` in the fixtures, a task row menu, delete and Edit for tasks.
 - Not yet done: user testing against the success measures in PLAN-A-04 section 14, a screen-reader pass, reduced-motion review, and checks at 390 and 1536px.
 - Legal pages are drafts (`LEGAL_STATUS = 'draft'`, `noindex`); `npm run check:legal` warns about unresolved placeholders.
 - Backend (`Server/`) is only a placeholder `package.json`. Backend plans go in `docs/plan/backend/` as PLAN-B documents.

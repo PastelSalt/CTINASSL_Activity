@@ -20,7 +20,7 @@ export const FLAGS = {
   Verified: s('success', ShieldCheck),
   Reviewed: s('success', Check),
   Final: s('success', Star),
-  High: s('warning', ArrowUp),
+  High: s('neutral', ArrowUp),
 }
 
 export const WORK_STATUSES = Object.keys(STATUS.work)

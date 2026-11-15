@@ -22,6 +22,51 @@
   text-rendering: optimizeLegibility;
 }
 
+/* Design tokens aligned with the mobile app (docs: tsumugi-mobile REFERENCE-WEB-ALIGNMENT.md, degree A). Existing names are unchanged. */
+:root {
+  --butter-soft: #fff2cf;
+  --line-strong: #d8d0e0;       /* decorative edges only (about 1.5:1) */
+  --control-border: #857d90;    /* edges of controls: 3.9:1 on paper (WCAG 1.4.11) */
+  --on-accent: #ffffff;
+
+  /* status tones: one place, used by badges, due text, and alerts */
+  --tone-neutral-bg: #f1eef5;  --tone-neutral-fg: #4a4455;
+  --tone-info-bg: #e5f4ff;     --tone-info-fg: #1d5f80;
+  --tone-progress-bg: #ece6fb; --tone-progress-fg: #5a45a8;
+  --tone-warning-bg: #fff2cf;  --tone-warning-fg: #7a5600;
+  --tone-danger-bg: #ffe8f5;   --tone-danger-fg: #a3205c;
+  --tone-success-bg: #e8efe9;  --tone-success-fg: #2f6a42;
+
+  /* roles (use these in new CSS instead of palette names) */
+  --background: var(--canvas);  --surface: var(--paper);  --on-surface: var(--ink);
+  --on-surface-muted: var(--muted);  --accent: var(--pink);  --accent-container: var(--pink-soft);
+  --danger: var(--tone-danger-fg);   --warning: var(--tone-warning-fg);
+  --success: var(--tone-success-fg); --info: var(--tone-info-fg);
+
+  /* motion */
+  --motion-press: 80ms;  --motion-fast: 120ms;  --motion-short: 200ms;
+  --motion-tab: 240ms;   --motion-page: 300ms;  --motion-number: 400ms;
+  --motion-reduced: 100ms;
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-standard: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-exit: cubic-bezier(0.32, 0, 0.67, 0);
+}
+
+/* Dark palette: opt-in only (set data-theme="dark" on the root). It does not follow the device yet because the
+   landing art has no dark variants. */
+:root[data-theme='dark'] {
+  --paper: #1f1b26;  --canvas: #17141c;  --ink: #f3eef8;  --muted: #b9b2c4;
+  --pink: #f08cbb;   --pink-soft: #3b2233; --blue-soft: #1e2e3a; --lilac: #2f2540;
+  --green: #8fc2a0;  --green-soft: #22302a; --butter: #f8d95a;  --butter-soft: #3a3320;
+  --line: #332d3c;   --line-strong: #453e50; --control-border: #827a92; --on-accent: #17141c;
+  --tone-neutral-bg: #2c2733;  --tone-neutral-fg: #d9d2e3;
+  --tone-info-bg: #1e2e3a;     --tone-info-fg: #8fcbea;
+  --tone-progress-bg: #2f2540; --tone-progress-fg: #c9b9f5;
+  --tone-warning-bg: #3a3320;  --tone-warning-fg: #f2ce6b;
+  --tone-danger-bg: #3b2233;   --tone-danger-fg: #ff9dc4;
+  --tone-success-bg: #22302a;  --tone-success-fg: #a9d8b8;
+}
+
 .button--small {
   display: inline-flex;
   align-items: center;
@@ -108,7 +153,7 @@ section {
   padding: 10px 16px;
   clip: auto;
   border-radius: 999px;
-  color: white;
+  color: var(--paper);
   background: var(--ink);
 }
 
@@ -129,7 +174,7 @@ section {
   height: 31px;
   place-items: center;
   border-radius: 50% 50% 50% 8px;
-  color: white;
+  color: var(--on-accent);
   background: var(--pink);
   font-size: 12px;
   letter-spacing: -0.08em;
@@ -161,7 +206,7 @@ section {
 }
 
 .button--primary {
-  color: white;
+  color: var(--paper);
   background: var(--ink);
   box-shadow: 4px 5px 0 var(--pink);
 }
@@ -173,7 +218,7 @@ section {
 }
 
 .button--dark {
-  color: white;
+  color: var(--paper);
   background: var(--ink);
 }
 
@@ -319,3 +364,11 @@ h3 {
 .site-footer a, .public-footer a, footer nav a { display: inline-flex; align-items: center; min-height: 24px; }
 .policy-section__anchor { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; }
 details > summary:where(:not(.button)) { min-height: 24px; }
+
+/* Quiet button: text only, for actions that must not compete with content (one loud button per screen). */
+.button--quiet { min-height: 40px; padding: 8px 12px; border-color: transparent; color: var(--pink); background: transparent; box-shadow: none; }
+.button--quiet:hover { background: var(--pink-soft); }
+
+/* Dark theme details (the tokens are above). Native controls and scrollbars follow the theme. */
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] body::before { opacity: 0.12; }

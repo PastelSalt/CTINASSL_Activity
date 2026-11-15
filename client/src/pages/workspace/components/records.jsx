@@ -1,9 +1,11 @@
-import { Check, ChevronDown, Circle, File, FileText, Image, Link2, Music, Table2, CircleCheckBig, Loader } from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, Circle, OctagonX, File, FileText, Image, Link2, Music, Table2, CircleCheckBig, Loader } from 'lucide-react'
 import { get, isFinalFile, criteriaProgress, milestoneProgress, milestoneState, requirementLinks, tasksOfMilestone } from '../data/selectors'
 import { formatBytes, formatDate, timeAgo } from '../data/format'
 import { DueLabel, Flag, ProgressBar, RelationChip, StatusBadge } from './badges'
 import { DetailPanel, Fields, PreviewAction } from './layout'
 import { UnsupportedPreview } from './states'
+import { moveToTomorrow, setDue, setStatus, toggleBlocked, toggleDone, togglePriority } from '../data/actions'
+import { WORK_STATUSES } from '../data/status'
 import { kindLabel } from '../data/kinds'
 
 /** A row that is a link when `href` is given, otherwise a selectable button. */
@@ -26,27 +28,33 @@ export function LensBlock({ why = [], becomes = [], emptyWhy, emptyBecomes }) {
 }
 
 export function TaskRow({ task, selected, onSelect, href, showProject = false }) {
-  const milestone = task.milestoneId ? get('milestone', task.milestoneId) : null
-  const done = task.subtasks.filter((s) => s.done).length
+  const subtasksDone = task.subtasks.filter((s) => s.done).length
+  const isDone = task.status === 'Done'
   const Icon = STATUS_ICONS[task.status]
-  return (
-    <RowShell href={href} onSelect={onSelect} id={task.id} selected={selected} className={`task-row task-row--${task.status.replace(' ', '').toLowerCase()}`}>
-      <span className="task-row__icon" aria-hidden="true"><Icon size={20} /></span>
+  const content = (
+    <>
       <span className="row__main">
         <span className="row__title">{task.title}<span className="sr-only"> ({task.status})</span></span>
         <span className="row__meta">
           {showProject && <span>{get('project', task.projectId).name}</span>}
-          {milestone && <span>{milestone.title}</span>}
-          {task.subtasks.length > 0 && <span>{done}/{task.subtasks.length} subtasks</span>}
+          {task.priority === 'high' && <span className="meta-flag"><ArrowUp size={12} aria-hidden="true" />High</span>}
+          {task.subtasks.length > 0 && <span>{subtasksDone}/{task.subtasks.length}<span className="sr-only"> subtasks done</span></span>}
+          {task.blocked && <span className="meta-flag meta-flag--danger"><OctagonX size={12} aria-hidden="true" />Blocked</span>}
           {task.session && <span className="session-tag">Session only</span>}
         </span>
       </span>
-      <span className="row__side">
-        {task.blocked && <Flag name="Blocked" />}
-        {task.priority === 'high' && <Flag name="High" label="High priority" />}
-        <DueLabel due={task.due} done={task.status === 'Done'} />
-      </span>
-    </RowShell>
+      <span className="row__side"><DueLabel due={task.due} done={isDone} /></span>
+    </>
+  )
+  return (
+    <div className={`row task-row task-row--${task.status.replace(' ', '').toLowerCase()} ${selected ? 'row--selected' : ''}`}>
+      <button type="button" className="task-row__check" aria-pressed={isDone} aria-label={isDone ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`} onClick={() => toggleDone(task)}>
+        <Icon size={22} aria-hidden="true" />
+      </button>
+      {href
+        ? <a className="task-row__open" href={href}>{content}</a>
+        : <button type="button" className="task-row__open" aria-pressed={Boolean(selected)} onClick={() => onSelect(task.id)}>{content}</button>}
+    </div>
   )
 }
 
@@ -144,12 +152,29 @@ export function ChangeEntry({ change, selected, onSelect }) {
 
 export function TaskPanel({ task, onClose }) {
   const milestone = task.milestoneId ? get('milestone', task.milestoneId) : null
+  const isDone = task.status === 'Done'
   return (
     <DetailPanel title={task.title} kicker={`Task · ${get('project', task.projectId).name}`} onClose={onClose}
-      actions={<><PreviewAction label="Edit task" variant="primary" /><PreviewAction label="Change status" /><PreviewAction label={task.blocked ? 'Unblock' : 'Mark blocked'} /></>}>
+      actions={<>
+        <button className="button button--small button--primary" type="button" onClick={() => toggleDone(task)}>{isDone ? 'Reopen' : 'Mark done'}</button>
+        <button className="button button--small button--secondary" type="button" onClick={() => moveToTomorrow(task)}>Move to tomorrow</button>
+        <PreviewAction label="Edit task" />
+      </>}>
       <div className="chip-list"><StatusBadge domain="work" status={task.status} />{task.blocked && <Flag name="Blocked" />}{task.priority === 'high' && <Flag name="High" label="High priority" />}</div>
       {task.notes && <p>{task.notes}</p>}
-      <Fields items={[['Due', <DueLabel due={task.due} done={task.status === 'Done'} key="due" />], ['Milestone', milestone?.title ?? 'None']]} />
+      <div className="task-controls">
+        <div className="segmented" role="group" aria-label="Status">
+          {WORK_STATUSES.map((status) => <button type="button" key={status} aria-pressed={task.status === status} onClick={() => setStatus(task, status)}>{status}</button>)}
+        </div>
+        <label className="field task-controls__date"><span>Due date</span>
+          <input type="date" value={task.due || ''} onChange={(event) => setDue(task, event.target.value)} />
+        </label>
+        <div className="task-controls__flags">
+          <label className="field--check"><input type="checkbox" checked={task.blocked} onChange={() => toggleBlocked(task)} /> <span>Blocked</span></label>
+          <label className="field--check"><input type="checkbox" checked={task.priority === 'high'} onChange={() => togglePriority(task)} /> <span>High priority</span></label>
+        </div>
+      </div>
+      <Fields items={[['Milestone', milestone?.title ?? 'None']]} />
       {task.subtasks.length > 0 && (
         <div><h3>Subtasks</h3><ul className="checklist">{task.subtasks.map((s) => <li key={s.text} data-done={s.done}>{s.done ? <Check size={16} aria-label="Done" /> : <Circle size={16} aria-label="Not done" />}{s.text}</li>)}</ul></div>
       )}
@@ -159,6 +184,7 @@ export function TaskPanel({ task, onClose }) {
         emptyWhy="Not linked to a requirement yet." emptyBecomes="No files or changes yet."
       />
       {task.session && <p className="note">Added for this session only. It disappears when you reload.</p>}
+      {task.edited && <p className="note">Changed in this session. Undo with Ctrl+Z (Cmd+Z on a Mac); a reload restores the sample data.</p>}
     </DetailPanel>
   )
 }

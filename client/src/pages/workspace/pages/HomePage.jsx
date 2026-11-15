@@ -1,13 +1,34 @@
 import { useState } from 'react'
 import { ArrowRight, Check, Plus } from 'lucide-react'
-import { PageHeader, Section, StatStrip } from '../components/layout'
+import { Section } from '../components/layout'
+import { usePageMeta } from '../../../hooks/usePageMeta'
+import { usePageEntrance } from '../useWorkspaceMotion'
 import { EmptyState, StateGate } from '../components/states'
 import { DueLabel, ProgressBar, StatusBadge } from '../components/badges'
 import { TaskRow } from '../components/records'
 import { useWorkspace } from '../context'
-import { data } from '../data/store'
+import { data, getHistory, undoLast } from '../data/store'
 import { figures, get, projectProgress, recents, recentProjects, todayList, upNext } from '../data/selectors'
-import { timeAgo } from '../data/format'
+import { DEMO_TODAY, timeAgo } from '../data/format'
+
+const dateLine = new Date(`${DEMO_TODAY}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** The one headline on Home: how things stand, in words. The whole block links to the full list. */
+function Headline({ figures }) {
+  usePageMeta({ title: 'Home | Tsumugi', robots: 'noindex, nofollow' })
+  usePageEntrance()
+  const need = figures.overdue + figures.dueToday
+  const text = need ? `${need} task${need === 1 ? '' : 's'} ${figures.overdue ? 'need' + (need === 1 ? 's' : '') + ' you' : 'due today'}` : 'You are all caught up'
+  return (
+    <header className="ws-page-header home-headline">
+      <p className="home-headline__date">{dateLine}</p>
+      <a className="home-headline__link" href="/tasks">
+        <h1 key={text} className={figures.overdue ? 'home-headline__title home-headline__title--alert' : 'home-headline__title'}>{text}</h1>
+        <p className="home-headline__figures">{figures.overdue} overdue · {figures.dueToday} due today · {figures.doing} in progress</p>
+      </a>
+    </header>
+  )
+}
 
 const CHECKLIST = [
   ['Create a project', 'Start from a template so the first steps are filled in.'],
@@ -46,15 +67,10 @@ export default function HomePage() {
 
   return (
     <>
-      <PageHeader title="Home" description="What needs you today, and what is coming next." action={<button className="button button--primary button--small ws-hide-mobile" type="button" onClick={() => openQuickAdd()}><Plus size={16} aria-hidden="true" /> Quick add</button>} />
+      <Headline figures={f} />
       <StateGate empty={{}} firstRun={<FirstRun />}>
         {empty ? <FirstRun /> : (
           <>
-            <StatStrip stats={[
-              { label: 'Due today', value: f.dueToday },
-              { label: 'Overdue', value: f.overdue, hint: f.overdue ? 'Needs a look' : undefined },
-              { label: 'In progress', value: f.doing },
-            ]} />
             <Section title="Today" id="home-today" action={<a className="ws-link" href="/tasks">All tasks <ArrowRight size={14} aria-hidden="true" /></a>}>
               {focus.length
                 ? <ul className="rows">{focus.slice(0, 6).map((t) => <li key={t.id}><TaskRow task={t} href={`/tasks?select=${t.id}`} showProject /></li>)}</ul>
@@ -91,6 +107,12 @@ export default function HomePage() {
                 </ul>
               </Section>
             </div>
+            {getHistory().length > 0 && (
+              <Section title="Changes this visit" id="home-changes" action={<button className="ws-link-button" type="button" onClick={undoLast}>Undo last change</button>}>
+                <ul className="rows rows--tight">{getHistory().slice(0, 5).map((entry, index) => <li key={`${entry.id}-${index}`}><span className="row row--static"><span className="row__main"><span className="row__title">{entry.message}</span></span></span></li>)}</ul>
+                <p className="note">These last until you reload. Ctrl+Z (Cmd+Z) also undoes the latest one.</p>
+              </Section>
+            )}
             <Section title="Recent" id="home-recent">
               <ul className="rows rows--tight">
                 {recents(5).map((item) => (

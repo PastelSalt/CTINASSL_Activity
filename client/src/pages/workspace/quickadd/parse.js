@@ -1,8 +1,7 @@
 import { activeProjects } from '../data/selectors'
-import { DEMO_TODAY } from '../data/format'
+import { DEMO_TODAY, addDays } from '../data/format'
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
-const addDays = (n) => { const d = new Date(`${DEMO_TODAY}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 /** Reads "#project", "!" / "!high", and a due word (today, tomorrow, weekday) out of one line. */
 export function parseQuickAdd(text, fallbackProject) {

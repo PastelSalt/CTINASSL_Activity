@@ -73,12 +73,14 @@ export default function TasksPage() {
   let body
   if (view === 'today') {
     const t = todayList(project)
-    const groups = [['Overdue', t.overdue], ['Today', t.today], ['In progress', t.doing]].map(([l, list]) => [l, list.filter(matches)]).filter(([, l]) => l.length)
+    // Tasks finished in this visit stay visible in their own group, so a completed task never just vanishes (PLAN-A-05 W15).
+    const doneHere = data().tasks.filter((task) => task.edited && task.status === 'Done')
+    const groups = [['Overdue', t.overdue], ['Today', t.today], ['In progress', t.doing], ['Done this visit', doneHere]].map(([l, list]) => [l, list.filter(matches)]).filter(([, l]) => l.length)
     body = (
       <>
         <InlineAdd />
         {groups.length ? groups.map(([label, list]) => (
-          <Section title={label} id={`g-${label}`} key={label} className="group">
+          <Section title={label} id={`g-${label}`} key={label} className={label === 'Done this visit' ? 'group group--done' : 'group'}>
             <ul className="rows">{list.map((task) => <li key={task.id}><TaskRow task={task} selected={select === task.id} onSelect={open} showProject /></li>)}</ul>
           </Section>
         )) : <EmptyState title="All clear for today" body="Add a task above, or look at Upcoming." />}

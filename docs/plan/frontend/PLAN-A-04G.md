@@ -80,4 +80,6 @@ Merge `assets` and `documents` into `files` with `kind`, `isFinal`, optional Mar
 
 **Differences:** the kind is a filter, not a set of view tabs; documents open the reader through `?doc=`.
 
+**Changed after review (2026-11-15):** the Library opens as a list (grid is one tap away); Add file is a quiet button; list rows put the thumbnail beside the name (they were stacking).
+
 **Not verified:** 390 and 1536px.

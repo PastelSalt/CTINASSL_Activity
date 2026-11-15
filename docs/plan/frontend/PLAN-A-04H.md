@@ -61,7 +61,7 @@ The feed is a single column; Compare is side by side at ≥1024px and stacked be
 
 - [x] No queue, approval, request-changes, author, or state-chip UI.
 - [x] Order comes from timestamps; fixtures are never mutated by sorting.
-- [ ] Compare shows markers (not colour alone) and an unsupported state.
+- [x] Compare shows markers (not colour alone) and an unsupported state.
 - [x] The tab is reachable only inside a project.
 - [ ] Verified at 320, 390, 768, 1024, 1280, 1536. (Verified at 320, 375, 768, 1024, 1280, and 1440px by an automated DOM audit (2026-11-14); 390 and 1536px not run.)
 
@@ -71,6 +71,6 @@ The feed is a single column; Compare is side by side at ≥1024px and stacked be
 
 **Built:** newest-first feed, a panel with linked records, a Reviewed flag, and a comparison view (`?mode=compare&rev=`) showing removed and added lines with minus and plus markers.
 
-**Differences / not built:** the comparison is one diff pane, not two columns, and has no "unsupported" state for changes without a diff (the link only appears when a diff exists).
+**Differences:** the comparison is one diff pane, not two columns. **Added 2026-11-15:** a "No comparison for this change" state for changes without a diff, and for a missing change.
 
 **Not verified:** 390 and 1536px.
