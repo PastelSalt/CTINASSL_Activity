@@ -31,20 +31,28 @@ This document is the maintained index of the current codebase. Update it when fi
 | `docs/plan/frontend/PLAN-A-04L.md` | Quick add, project templates, first run, and command palette |
 | `docs/testing/ux-walkthrough-checklist.md` | Checklist for the keyboard, screen-reader, zoom, motion, and first-impression checks that need a person |
 | `docs/plan/frontend/PLAN-A-05.md` | UX plan (planning only): standards review, findings S1 to S11, backlog W1 to W19, decisions X1 to X8, testing plan |
-| `docs/plan/backend/PLAN-B-00.md` | Backend master plan (planning only): session-scoped in-memory API, auth, projects/tasks CRUD, frontend integration phases |
+| `docs/plan/backend/PLAN-B-00.md` | Backend master plan (implemented): session-scoped in-memory API, auth, projects/tasks CRUD, frontend integration phases |
 | `docs/` | Draft legal policies for owner/legal review, and `individual-workspace-guide.md` (user guide, rendered at `/help`) |
 | `docs/plan/frontend/` | Frontend plan-A documents for landing, legal, auth, authenticated workspace, and protected user pages |
 | `docs/plan/backend/` | Reserved location for future backend plan-B documents |
-| `Server/` | Initial server package configuration |
+| `Server/` | Express demo API with in-memory, per-session data |
 | `client/` | React + Vite application |
 
 ## Server
 
+Express 5 demo API. All data lives in memory, in one sandbox per browser session (`X-Session-Id` header). Planned and specified in [PLAN-B-00](docs/plan/backend/PLAN-B-00.md).
+
 | Path | Responsibility |
 | --- | --- |
-| `Server/package.json` | CommonJS package metadata and placeholder test script |
-
-No server runtime entry point, routes, or application modules are currently present.
+| `Server/server.js` | Entry point: builds the app and listens on `PORT` (default 8000) |
+| `Server/src/app.js` | `createApp()`: JSON parsing, the kept class-activity routes (`/`, `/greetings`), `/api` router, JSON 404, error handler |
+| `Server/src/config.js` | Limits: body size, session TTL, session, user, project, and task caps |
+| `Server/src/store/sessions.js` | Session sandboxes in a `Map`: create, get and touch, delete, idle sweep |
+| `Server/src/store/seed.js`, `seed-data.json` | Starter workspace copied to each new account (a dump of `client/.../data/fixtures.js`) |
+| `Server/src/middleware/session.js` | `session` (reads `X-Session-Id`) and `requireUser` |
+| `Server/src/lib/` | `errors.js` (`ApiError`, error shape), `validate.js`, `password.js` (scrypt), `ids.js`, `records.js` (ownership helpers) |
+| `Server/src/routes/` | `health`, `sessions`, `auth`, `account`, `workspace` (snapshot), `projects`, `tasks` |
+| `Server/test/api.test.js` | `node --test` end-to-end test of the whole API |
 
 ## Client
 
@@ -61,6 +69,9 @@ No server runtime entry point, routes, or application modules are currently pres
 | `client/src/app/router.js` | Minimal history-API router: `useLocation`, `navigate`, same-origin link interception, focus-after-navigation flag |
 | `client/src/hooks/` | `usePageMeta` (title/description/robots + heading focus), `usePreviewState` (`?preview=` demo states), `useQueryParam` (view, filter, and selection in the URL), `useMediaQuery` |
 | `client/src/lib/markdown.jsx` | Small Markdown parser/renderer (no raw HTML) used by the legal pages, the Help page, and the document reader |
+| `client/src/lib/api.js` | `fetch` wrapper for `/api`: in-memory session id, `ApiError` with `code` and per-field `fields` |
+| `client/src/lib/auth.js` | In-memory auth state (`useAuth`), `bootstrapSession`, `register`, `login`, `demoLogin`, `logout`, `updateAccount`, `deleteAccount`, `resetDemo` |
+| `client/src/app/WorkspaceGate.jsx`, `DemoEntry.jsx` | Route guard that loads the workspace snapshot; `/demo` entry that logs in the demo user |
 | `client/src/lib/keys.js` | OS-aware keyboard labels (Ctrl or Cmd) |
 | `client/src/lib/pointerFx.js` | Shared pointer effects (cursor, parallax) for landing, auth, and legal pages |
 | `client/src/components/motion/` | `Motion.jsx`: shared word-reveal and depth components |
@@ -69,12 +80,12 @@ No server runtime entry point, routes, or application modules are currently pres
 | `client/src/pages/landing/` | `LandingPage.jsx` and `landingMotion.js` (Lenis smooth scroll, GSAP/ScrollTrigger scenes, page-thread, pointer effects) |
 | `client/src/pages/NotFoundPage.jsx` | 404 page for unknown routes |
 | `client/src/pages/legal/` | Policy pages rendered from `docs/*.md` (`?raw`), `legalMeta.js` (`LEGAL_STATUS`, document labels, storage inventory), `legalMotion.js` |
-| `client/src/pages/auth/` | `AuthShell`, `AuthArt`, `authMotion.js`, login/register (`AuthPage`), forgot/reset (`RecoveryPage`) and route wrappers; demo mode and previewable states |
+| `client/src/pages/auth/` | `AuthShell`, `AuthArt`, `authMotion.js`, login/register (`AuthPage`, wired to the API with server errors mapped onto the existing banners and field errors), forgot/reset (`RecoveryPage`) and route wrappers; demo mode and previewable states |
 | `client/src/pages/workspace/` | Individual demo workspace (PLAN-A-04 Revision 3). `WorkspaceApp.jsx` (entry; lazy pages in a persistent shell), `WorkspaceShell.jsx` (rail with Quick add and five destinations, top bar with palette trigger and account menu, mobile bar with centre add button, developer-tools bar), `WorkspaceProvider.jsx` (preview dialog, Quick add / palette / new-project state, `q` and Ctrl/Cmd+K shortcuts), `context.js`, `nav.js`, `useWorkspaceMotion.js`. The account menu (Account, Help, developer tools, legal links) is at the bottom of the rail; the top bar has search and due-today and overdue chips; there is no footer |
 | `client/src/pages/workspace/pages/` | Home, Tasks (Today / Upcoming / Calendar / All), Projects, Project (Overview / Work / Specs / Files / History), Library (with document reader), Insights, Account, Help (renders `docs/individual-workspace-guide.md`) |
-| `client/src/pages/workspace/quickadd/` | `QuickAdd.jsx`, `parse.js` (#project, day words, !), `CommandPalette.jsx`, `NewProjectDialog.jsx` (templates), `ShortcutsDialog.jsx` (`?`), `Modal.jsx` (native dialog shell); all lazy and session-only |
+| `client/src/pages/workspace/quickadd/` | `QuickAdd.jsx`, `parse.js` (#project, day words, !), `CommandPalette.jsx`, `NewProjectDialog.jsx` (templates), `ShortcutsDialog.jsx` (`?`), `Modal.jsx` (native dialog shell), `RecordDialogs.jsx` (edit and delete dialogs for tasks and projects); all lazy and saved through the API |
 | `client/src/pages/workspace/components/` | Shared UI: `badges.jsx` (status, flags, due, relation chips, progress), `layout.jsx` (page header, view tabs, Filter popover, toolbar, stat strip, split layout, detail panel), `records.jsx` (task, milestone group, requirement, file, change rows and panels, lens block), `Timeline.jsx`, `CalendarView.jsx` (keyboard-navigable month), `DocReader.jsx`, `Toast.jsx` (Undo message), `states.jsx` |
-| `client/src/pages/workspace/data/` | `fixtures.js` (one-person sample records with IDs and relationships), `store.js` (session-only additions, task edits with a 20-step undo history, toast state), `actions.js` (task actions: done, status, tomorrow, date, blocked, priority), `templates.js`, `selectors.js` (all derived numbers), `status.js` (one small status vocabulary), `kinds.js`, `format.js` (fixed demo date) |
+| `client/src/pages/workspace/data/` | `fixtures.js` (one-person sample records with IDs and relationships), `store.js` (workspace snapshot from the API; task, project create, edit, delete writes; task edits with a 20-step undo history that also reverts on the server; toast state), `actions.js` (task actions: done, status, tomorrow, date, blocked, priority), `templates.js`, `selectors.js` (all derived numbers), `status.js` (one small status vocabulary), `kinds.js`, `format.js` (fixed demo date) |
 | `client/src/styles/` | `base.css` (tokens including control border, tone, role, motion, and the dark palette applied by the workspace theme setting; buttons; shared), `public.css` (compact header/footer, 404), `landing.css`, `auth.css`, `forms.css`, `policy.css`, `motion.css` (shared motion styles), `workspace.css` (workspace tokens, shell, shared components, dialogs), `workspace-pages.css` (page layouts, calendar, help); route stylesheets load with their route chunk |
 | `client/src/assets/` | Bundled static assets used by the client |
 | `client/public/` | Static files served from the site root |
@@ -98,14 +109,14 @@ client/index.html
          (each imports its own stylesheet from src/styles/)
 ```
 
-Vite serves the client during development and bundles the client into `client/dist` for production. In-app links navigate without reloading the document. The server is not connected to the client yet.
+Vite serves the client during development and bundles the client into `client/dist` for production. In-app links navigate without reloading the document. On load, `main.jsx` calls `bootstrapSession()` (`src/lib/auth.js`), which creates a server session through `src/lib/api.js`; the id is kept in memory only. Workspace routes render through `src/app/WorkspaceGate.jsx`, which redirects to `/login` without a user and loads the snapshot into `data/store.js`. `/demo` (`src/app/DemoEntry.jsx`) logs in the seeded demo user. Vite proxies `/api` to `http://localhost:8000`.
 
 ## Current gaps
 
-- Authentication is simulated: login and register are demo-mode pages that never read or send input; real authentication is backend work.
-- The workspace runs on placeholder data. Tasks and projects added with Quick add or a template are session-only; there is no persistence, upload, or export.
+- Authentication is real but demo-grade: accounts live in server memory for one browser session; there is no persistence, TLS, rate limiting, lockout, or password recovery (those pages stay preview-only).
+- Projects and tasks (and the account) can be created, changed, and deleted through the API. Milestones, requirements, files, and changes are seeded and read-only; there is no upload or export.
 - Legal pages remain drafts (`LEGAL_STATUS = 'draft'`, `noindex`) pending owner and legal review; the build warns about unresolved placeholders.
-- Not built from the workspace plans: Account view tabs, `workspaceId` and `canAccess()` in the fixtures, a task row menu, and edit or delete for tasks.
+- Not built from the workspace plans: Account view tabs, `workspaceId` and `canAccess()` in the fixtures, and a task row menu (task and project edit and delete are in the detail panel and project header).
 - Not yet done: user testing, a screen-reader pass, reduced-motion review, and checks at 390 and 1536px.
 - No team workspace exists; it is a planned, separate workspace type.
-- No server runtime exists. `Server/package.json` still uses a placeholder test command.
+- The server is not deployment-ready by design (PLAN-B-00 section 9).

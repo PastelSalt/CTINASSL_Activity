@@ -2,8 +2,8 @@
 
 ## Plan status
 
-**Revision:** 1 — initial master plan
-**Status:** Planning only. No backend or frontend code has been written for this plan.
+**Revision:** 2 — implemented (see section 14)
+**Status:** Implemented on `backend-dev`: all B and F phases are done.
 **Branch:** `backend-dev`
 **Scope:** A small Express API in `Server/` that lets the existing `client/` app run the full path **register → log in → use the workspace → log out**, with working **Create / Read / Update / Delete** on workspace records.
 **Related plans:** [PLAN-A-03](../frontend/PLAN-A-03.md) auth pages · [PLAN-A-04](../frontend/PLAN-A-04.md) workspace · [PLAN-A-04L](../frontend/PLAN-A-04L.md) session-only store · [PLAN-A-05](../frontend/PLAN-A-05.md) UX
@@ -276,7 +276,24 @@ Per [INSTRUCTIONS.md](../../../INSTRUCTIONS.md): record each change in `LOG.md`;
 
 ## 14. Implementation status
 
+**Revision 2 (2026-11-21):** the owner approved the defaults in section 12 and implementation started on branch `backend-dev`.
+
 | Phase | Status |
 |---|---|
-| B1 to B6 (backend) | Not started |
-| F1 to F7 (frontend integration) | Not started |
+| B1 Foundation | Done. `Server/src/app.js`, config, error handler, health route; hard-coded `/login` removed (`/` and `/greetings` kept, Q4) |
+| B2 Sessions and auth | Done. Sandbox store with TTL sweep and caps, scrypt passwords, register, login, logout, me, demo |
+| B3 Workspace read | Done. Seed copied from `fixtures.js` into `seed-data.json`; `GET /api/workspace` and list/get routes |
+| B4 Projects and tasks CRUD | Done, including cascade delete, ownership checks, limits, and validation |
+| B5 Account | Done. Read, update, delete (removes every owned record) |
+| B6 Automated test | Done. `npm test` in `Server/` runs 9 tests, all passing |
+| F1 API client and session | Done. `lib/api.js`, `lib/auth.js`, Vite `/api` proxy |
+| F2 Register and login wiring | Done. Server errors mapped onto the existing banners and field errors; "Continue as demo user" uses `/api/auth/demo` |
+| F3 Route guard and logout | Done. `WorkspaceGate`, `/demo` entry for "Explore the demo", Log out in the account menu |
+| F4 Server-backed workspace data | Done. `data/store.js` loads the snapshot; selectors and components unchanged |
+| F5 Writes through the API | Done. Task changes are optimistic with rollback on failure; Undo is saved too; Quick add and templates create on the server |
+| F6 Update and Delete UI | Done. Edit and Delete for tasks (detail panel) and projects (project header), account Save and Delete account |
+| F7 Honest labelling | Done for the actions that are now real; Preview wording stays on files, requirements, milestones, and recovery pages |
+
+**Verification:** `npm test` (9 passing), `npm run lint` and `npm run build` in `client/` (clean), and a Playwright run against both servers covering the guard redirect, weak and valid registration, template project create, project edit and delete, Quick add, task edit, done, and delete, profile save, log out and log in, wrong-password banner, demo entry, account delete, and the reload reset.
+
+**Known limitations:** the Home page title test and phone-width visual checks of the new dialogs were not run; milestones, requirements, files, and changes remain read-only (section 6); a server restart while a page is open makes requests answer `SESSION_EXPIRED` until the page is reloaded.

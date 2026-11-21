@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { BarChart3, CalendarDays, Info, X, Keyboard, ChevronsUpDown, CircleHelp, Plus, Scale, Search, Settings, TerminalSquare, TriangleAlert, User } from 'lucide-react'
+import { BarChart3, LogOut, CalendarDays, Info, X, Keyboard, ChevronsUpDown, CircleHelp, Plus, Scale, Search, Settings, TerminalSquare, TriangleAlert, User } from 'lucide-react'
 import { legalLinks } from '../../components/public/legalLinks'
 import { useQueryParam } from '../../hooks/useQueryParam'
 import { modules, mobileBar } from './nav'
 import { useWorkspace } from './context'
-import { resetSession, sessionCount } from './data/store'
+import { clearWorkspace } from './data/store'
+import { resetDemo, logout, useAuth } from '../../lib/auth'
+import { navigate } from '../../app/router'
 import { figures } from './data/selectors'
 import { shortcutLabel } from '../../lib/keys'
 import { DEMO_TODAY } from './data/format'
@@ -23,6 +25,8 @@ function NavLink({ item, pathname }) {
 
 function AccountMenu({ pathname, placement }) {
   const { dev, setDev, openShortcuts } = useWorkspace()
+  const { user } = useAuth()
+  const signOut = async () => { try { await logout() } finally { clearWorkspace(); navigate('/login') } }
   const menuRef = useRef(null)
   useEffect(() => { if (menuRef.current) menuRef.current.open = false }, [pathname])
   useEffect(() => {
@@ -37,11 +41,11 @@ function AccountMenu({ pathname, placement }) {
     <details className={rail ? 'ws-menu ws-menu--rail' : 'ws-menu ws-menu--top'} ref={menuRef}>
       <summary aria-label="Account menu">
         <span className="avatar" aria-hidden="true"><User size={16} /></span>
-        {rail && <span className="ws-menu__label"><strong>Demo user</strong><small>Individual</small></span>}
+        {rail && <span className="ws-menu__label"><strong>{user?.name ?? 'Account'}</strong><small>Individual</small></span>}
         {rail && <ChevronsUpDown size={15} aria-hidden="true" className="ws-menu__chevron" />}
       </summary>
       <div className="ws-menu__panel">
-        <p className="ws-menu__who"><strong>Demo workspace</strong><span>Individual · sample data, nothing is saved</span></p>
+        <p className="ws-menu__who"><strong>{user?.name ?? 'Workspace'}</strong><span>{user?.email} · saved for this session only</span></p>
         {!rail && <a href="/insights"><BarChart3 size={15} aria-hidden="true" /> Insights</a>}
         <a href="/account"><Settings size={15} aria-hidden="true" /> Account and preferences</a>
         <a href="/help"><CircleHelp size={15} aria-hidden="true" /> Help</a>
@@ -52,7 +56,7 @@ function AccountMenu({ pathname, placement }) {
           {legalLinks.map(([href, label]) => <a href={href} key={href}>{label}</a>)}
         </div>
         <a href="/">Back to landing page</a>
-        <a href="/login">Leave demo</a>
+        <button type="button" onClick={signOut}><LogOut size={15} aria-hidden="true" /> Log out</button>
       </div>
     </details>
   )
@@ -124,7 +128,7 @@ function DemoNote({ onDismiss }) {
   return (
     <p className="demo-note" role="note">
       <Info size={16} aria-hidden="true" />
-      <span>This is a demo with sample data. You can add and change tasks; nothing is saved when you leave.</span>
+      <span>This is a demo. What you add and change is saved on the server for this browser session only; reloading the page starts over.</span>
       <button type="button" className="demo-note__close" aria-label="Dismiss this note" onClick={onDismiss}><X size={16} aria-hidden="true" /></button>
     </p>
   )
@@ -140,7 +144,7 @@ function DevBar() {
           <option value="normal">Normal</option><option value="loading">Loading</option><option value="empty">Empty / first run</option><option value="error">Error</option>
         </select>
       </label>
-      <button type="button" onClick={resetSession}>Reset sample data{sessionCount() ? ` (${sessionCount()} session item${sessionCount() === 1 ? '' : 's'})` : ''}</button>
+      <button type="button" onClick={async () => { await resetDemo(); clearWorkspace(); navigate('/login') }}>Reset demo</button>
     </div>
   )
 }

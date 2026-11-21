@@ -6,6 +6,10 @@ import '@fontsource/fredoka/latin-700.css'
 import './styles/base.css'
 import './styles/public.css'
 import App from './App.jsx'
+import { bootstrapSession } from './lib/auth'
+
+// Every page load starts a new server session (held in memory only), so a reload resets the demo.
+bootstrapSession()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

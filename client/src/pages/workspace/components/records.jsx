@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowUp, Check, ChevronDown, Circle, OctagonX, File, FileText, Image, Link2, Music, Table2, CircleCheckBig, Loader } from 'lucide-react'
 import { get, isFinalFile, criteriaProgress, milestoneProgress, milestoneState, requirementLinks, tasksOfMilestone } from '../data/selectors'
 import { formatBytes, formatDate, timeAgo } from '../data/format'
@@ -7,6 +8,7 @@ import { UnsupportedPreview } from './states'
 import { moveToTomorrow, setDue, setStatus, toggleBlocked, toggleDone, togglePriority } from '../data/actions'
 import { WORK_STATUSES } from '../data/status'
 import { kindLabel } from '../data/kinds'
+import { DeleteTaskDialog, EditTaskDialog } from '../quickadd/RecordDialogs'
 
 /** A row that is a link when `href` is given, otherwise a selectable button. */
 function RowShell({ href, onSelect, id, selected, className, children }) {
@@ -40,7 +42,6 @@ export function TaskRow({ task, selected, onSelect, href, showProject = false })
           {task.priority === 'high' && <span className="meta-flag"><ArrowUp size={12} aria-hidden="true" />High</span>}
           {task.subtasks.length > 0 && <span>{subtasksDone}/{task.subtasks.length}<span className="sr-only"> subtasks done</span></span>}
           {task.blocked && <span className="meta-flag meta-flag--danger"><OctagonX size={12} aria-hidden="true" />Blocked</span>}
-          {task.session && <span className="session-tag">Session only</span>}
         </span>
       </span>
       <span className="row__side"><DueLabel due={task.due} done={isDone} /></span>
@@ -151,6 +152,8 @@ export function ChangeEntry({ change, selected, onSelect }) {
 /* Detail panels: full record, relationships as chips, and preview-only actions. */
 
 export function TaskPanel({ task, onClose }) {
+  const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const milestone = task.milestoneId ? get('milestone', task.milestoneId) : null
   const isDone = task.status === 'Done'
   return (
@@ -158,7 +161,8 @@ export function TaskPanel({ task, onClose }) {
       actions={<>
         <button className="button button--small button--primary" type="button" onClick={() => toggleDone(task)}>{isDone ? 'Reopen' : 'Mark done'}</button>
         <button className="button button--small button--secondary" type="button" onClick={() => moveToTomorrow(task)}>Move to tomorrow</button>
-        <PreviewAction label="Edit task" />
+        <button className="button button--small button--secondary" type="button" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit task</button>
+        <button className="button button--small button--quiet" type="button" aria-haspopup="dialog" onClick={() => setDeleting(true)}>Delete</button>
       </>}>
       <div className="chip-list"><StatusBadge domain="work" status={task.status} />{task.blocked && <Flag name="Blocked" />}{task.priority === 'high' && <Flag name="High" label="High priority" />}</div>
       {task.notes && <p>{task.notes}</p>}
@@ -183,8 +187,9 @@ export function TaskPanel({ task, onClose }) {
         becomes={[...task.fileIds.map((id) => <RelationChip type="File" id={id} key={id} />), ...task.changeIds.map((id) => <RelationChip type="Change" id={id} key={id} />)]}
         emptyWhy="Not linked to a requirement yet." emptyBecomes="No files or changes yet."
       />
-      {task.session && <p className="note">Added for this session only. It disappears when you reload.</p>}
-      {task.edited && <p className="note">Changed in this session. Undo with Ctrl+Z (Cmd+Z on a Mac); a reload restores the sample data.</p>}
+      {task.edited && <p className="note">Changed in this visit. Undo with Ctrl+Z (Cmd+Z on a Mac).</p>}
+      {editing && <EditTaskDialog key={task.id} task={task} open onClose={() => setEditing(false)} />}
+      {deleting && <DeleteTaskDialog task={task} open onClose={() => setDeleting(false)} onDeleted={onClose} />}
     </DetailPanel>
   )
 }

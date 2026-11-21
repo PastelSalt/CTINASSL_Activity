@@ -19,19 +19,26 @@ const VIEWS = [
 
 function InlineAdd() {
   const [text, setText] = useState('')
-  const submit = (event) => {
+  const [error, setError] = useState('')
+  const submit = async (event) => {
     event.preventDefault()
     const title = text.trim()
-    if (!title) return
-    addTask({ title, due: DEMO_TODAY, projectId: activeProjects()[0]?.id ?? 'project-garden' })
-    setText('')
+    const project = activeProjects()[0]
+    if (!title || !project) return
+    try {
+      await addTask({ title, due: DEMO_TODAY, projectId: project.id })
+      setText('')
+      setError('')
+    } catch (e) {
+      setError(e.message)
+    }
   }
   return (
     <form className="inline-add" onSubmit={submit}>
       <label className="sr-only" htmlFor="inline-add">Add a task for today</label>
       <Plus size={18} aria-hidden="true" />
       <input id="inline-add" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task for today and press Enter" autoComplete="off" />
-      <span className="inline-add__hint" aria-live="polite">Session only</span>
+      <span className="inline-add__hint" aria-live="polite">{error || 'Saved to this session'}</span>
     </form>
   )
 }

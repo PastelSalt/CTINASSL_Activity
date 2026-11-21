@@ -18,7 +18,7 @@ npm run preview      # preview the production build
 ## What is here
 
 - Landing, demo-mode auth, draft legal pages, and an individual demo workspace (Home, Projects, Tasks, Library, Insights, Account, Help).
-- Everything runs on placeholder data in the browser. Nothing is saved, and there is no backend connection.
+- Needs the demo API from `Server/` running on port 8000 (Vite proxies `/api`). Data is kept in server memory for the browser session; reloading starts a fresh session.
 - Routes are handled by a small history-API router (`src/app/router.js`) and a route table in `src/App.jsx`; each route group is its own lazy chunk.
 
 ## Conventions

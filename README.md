@@ -8,7 +8,7 @@ The platform is designed for software development, creative writing and visual n
 
 ## Project status
 
-The repository is a **frontend-only demo** built with Vite and React. The public landing page, demo-mode authentication pages, draft legal pages, and an **individual workspace** (one person, no team features) are implemented on placeholder data. Nothing is saved or sent anywhere; actions that would write open a "Preview only" dialog. There is no backend yet. The product direction and target architecture are in [PROJECT-SPECS.md](PROJECT-SPECS.md).
+The repository is a **demo** with a Vite and React client and a small Express server. The public landing page, draft legal pages, and an **individual workspace** (one person, no team features) are implemented. Registration, login, and create, read, update, and delete of projects and tasks work against the server, which keeps everything **in memory per browser session**: reloading the page starts a fresh, empty session. Actions outside that scope (files, requirements, milestones, password recovery) still open a "Preview only" dialog. See [PLAN-B-00](docs/plan/backend/PLAN-B-00.md). The product direction and target architecture are in [PROJECT-SPECS.md](PROJECT-SPECS.md).
 
 ## Capabilities
 
@@ -59,7 +59,7 @@ The backend should be organized by business domain, including authentication, us
 ├── CODEMAP.md         Developer and agent codebase index
 ├── CONTEXT.md         Portable handoff for continuing the work
 ├── docs/              Legal drafts, the individual workspace guide, and plans
-├── Server/            Initial server package configuration
+├── Server/            Express demo API: in-memory, per-session accounts and workspace data
 └── client/            React + Vite client
 ```
 
@@ -92,11 +92,31 @@ The current client is a code-split React app with in-app navigation (no full pag
 - **Auth pages** — `/login`, `/register`, `/forgot-password`, `/reset-password` in demo mode: nothing typed is read, stored, or sent. Append `?preview=<state>` (or use the "Preview states" list) to view error and result layouts.
 - **Demo workspace** — an individual workspace with five destinations: Home, Projects (with a project page: Overview, Work, Specs, Files, History), Tasks, Library, and Insights, with Account and Help in the account menu at the bottom of the left rail. Tasks includes a month calendar, and `/help` renders the full guide in `docs/individual-workspace-guide.md`. Press `Q` to quick add a task (single-key shortcuts can be turned off), `Ctrl/Cmd+K` to search or jump, `?` for all shortcuts, and `Ctrl/Cmd+Z` to undo a task change. Everything is drawn from placeholder data; additions made with Quick add or a template last for the session only. Add `?dev` to the URL (or use Account) for the developer-tools bar.
 
-Real authentication, backend integration, analytics, durable sessions, saving, and final legal publication remain unimplemented.
+Persistent storage, production-grade authentication, email flows, file uploads, analytics, and final legal publication remain unimplemented.
 
 ## Server
 
-The `Server/` directory currently contains only the initial CommonJS `package.json`. No Express application, API routes, database integration, authentication, or server runtime entry point is implemented yet.
+`Server/` is a small Express 5 API (CommonJS, no database). Each browser session gets its own in-memory sandbox, created by `POST /api/sessions`; the client keeps the session id in memory only, so a page reload or a server restart wipes everything while the app keeps working.
+
+```bash
+cd Server
+npm install
+npm start          # http://localhost:8000
+npm test           # node --test: runs the whole register, login, and CRUD path
+```
+
+Run the client alongside it (`npm run dev` in `client/`); Vite proxies `/api` to port 8000.
+
+| Area | Routes |
+| --- | --- |
+| Session | `POST /api/sessions`, `DELETE /api/sessions/current`, `GET /api/health` |
+| Auth | `POST /api/auth/register`, `/login`, `/logout`, `/demo`; `GET /api/auth/me` |
+| Account | `GET`, `PATCH`, `DELETE /api/account` |
+| Workspace | `GET /api/workspace` (snapshot of every record for the signed-in user) |
+| Projects | `GET`, `POST /api/projects`; `GET`, `PATCH`, `DELETE /api/projects/:id` (delete cascades) |
+| Tasks | `GET`, `POST /api/tasks`; `GET`, `PATCH`, `DELETE /api/tasks/:id` |
+
+All routes except sessions and health need the `X-Session-Id` header; data routes also need a logged-in user. Passwords are hashed with scrypt. This is a demo: no persistence, TLS, rate limiting, or email, so do not enter real personal data.
 
 ## Documentation
 

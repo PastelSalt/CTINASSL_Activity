@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Check, TriangleAlert } from 'lucide-react'
 import { useQueryParam } from '../../../hooks/useQueryParam'
 import { navigate } from '../../../app/router'
@@ -9,6 +10,7 @@ import Timeline from '../components/Timeline'
 import { data } from '../data/store'
 import { coverage, get, isFinalFile, nextMilestone, requirementLinks, projectCounts, projectHealth, projectProgress, scoped, tasksOfMilestone } from '../data/selectors'
 import { dayGroup, formatDate } from '../data/format'
+import { DeleteProjectDialog, EditProjectDialog } from '../quickadd/RecordDialogs'
 
 const TABS = [['overview', 'Overview'], ['work', 'Work'], ['specs', 'Specs'], ['files', 'Files'], ['history', 'History']]
 
@@ -182,6 +184,20 @@ function History({ project, select, setSelect }) {
   )
 }
 
+/** Edit and Delete for the project (PLAN-B-00 F6). Both save through the API. */
+function ProjectActions({ project }) {
+  const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  return (
+    <>
+      <button className="button button--small button--quiet" type="button" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit project</button>
+      <button className="button button--small button--quiet" type="button" aria-haspopup="dialog" onClick={() => setDeleting(true)}>Delete</button>
+      {editing && <EditProjectDialog project={project} open onClose={() => setEditing(false)} />}
+      {deleting && <DeleteProjectDialog project={project} counts={projectCounts(project.id)} open onClose={() => setDeleting(false)} onDeleted={() => navigate('/projects')} />}
+    </>
+  )
+}
+
 export default function ProjectPage({ projectId }) {
   const [view, setView] = useQueryParam('view', 'overview')
   const [select, setSelect] = useQueryParam('select')
@@ -203,8 +219,7 @@ export default function ProjectPage({ projectId }) {
   return (
     <>
       <PageHeader title={project.name} metaTitle={project.name} crumbs={[['Projects', '/projects']]} description={project.description}
-        action={<><StatusBadge domain="project" status={project.archived ? 'Archived' : project.status} />{project.status === 'Active' && <StatusBadge domain="health" status={health} />}<PreviewAction label="Edit project" variant="quiet" /></>} />
-      {project.session && <p className="note">Created for this session only. It disappears when you reload.</p>}
+        action={<><StatusBadge domain="project" status={project.archived ? 'Archived' : project.status} />{project.status === 'Active' && <StatusBadge domain="health" status={health} />}<ProjectActions project={project} /></>} />
       <ViewTabs tabs={tabs} value={view} onChange={change} label="Project sections" />
       <StateGate empty={{ title: 'Nothing here yet', body: 'Add the first record to get started.' }}>
         <Body project={project} select={select} setSelect={setSelect} />

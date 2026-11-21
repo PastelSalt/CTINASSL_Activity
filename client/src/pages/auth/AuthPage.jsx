@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { ArrowUpRight, MailCheck } from 'lucide-react'
 import AuthShell from './AuthShell'
-import PreviewDialog from '../../components/forms/PreviewDialog'
 import { Checkbox, FormBanner, PasswordField, StatusPanel, TextField } from '../../components/forms/forms'
 import { usePreviewState } from '../../hooks/usePreviewState'
 import { navigate } from '../../app/router'
+import { demoLogin, login, register } from '../../lib/auth'
 
 const loginStates = [
   ['default', 'Default'],
@@ -22,22 +22,42 @@ const registerStates = [
   ['success', 'Success layout'],
 ]
 
-const PASSWORD_HINT = 'Demo only — don’t enter a real password; this page never receives it.'
+const PASSWORD_HINT = 'Demo only — don’t enter a real password. It is kept in server memory for this browser session and then forgotten.'
+
+const fieldsOf = (form, names) => Object.fromEntries(names.map((name) => [name, form.get(name)]))
 
 function DemoActions({ onContinue }) {
   return <button className="button button--primary" type="button" onClick={onContinue}>Continue to demo workspace <ArrowUpRight size={16} strokeWidth={2.5} aria-hidden="true" /></button>
 }
 
+/** Runs an async auth call and keeps the busy flag and the server error for the form. */
+function useSubmit() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const run = async (action) => {
+    setBusy(true)
+    setError(null)
+    try { await action(); navigate('/home') } catch (e) { setError(e); setBusy(false) }
+  }
+  return { busy, error, run }
+}
+
 function LoginPage() {
   const state = usePreviewState(loginStates.map(([value]) => value))
+  const { busy, error, run } = useSubmit()
   const showErrors = state === 'errors'
+  const fe = error?.fields || {}
   const banners = {
     invalid: ['error', 'Email or password not recognized', 'Check them and try again, or reset your password.'],
     locked: ['error', 'This account is temporarily locked', 'Too many attempts were made. Try again later or reset your password.'],
     unavailable: ['error', 'Sign-in is unavailable right now', 'Please try again in a few minutes.'],
     errors: ['error', 'Check the highlighted fields', 'Two fields need attention before you can continue.'],
   }
-  const banner = banners[state]
+  const serverBanner = !error ? null
+    : error.code === 'INVALID_CREDENTIALS' ? banners.invalid
+    : error.code === 'VALIDATION_FAILED' ? banners.errors
+    : ['error', 'Sign-in is unavailable right now', error.message]
+  const banner = serverBanner || banners[state]
 
   return (
     <AuthShell
@@ -50,15 +70,15 @@ function LoginPage() {
       note="Use a private device and keep your sign-in details secure."
     >
       {banner && <FormBanner tone={banner[0]} title={banner[1]} focus>{banner[2]}</FormBanner>}
-      <form className="auth-form" noValidate onSubmit={(event) => { event.preventDefault(); navigate('/home') }}>
-        <TextField label="Email address" name="email" type="email" autoComplete="username" placeholder="you@example.com" error={showErrors ? 'Enter your email address.' : undefined} />
-        <PasswordField label="Password" name="password" autoComplete="current-password" hint={PASSWORD_HINT} error={showErrors ? 'Enter your password.' : undefined} />
+      <form className="auth-form" noValidate onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); run(() => login(fieldsOf(form, ['email', 'password']))) }}>
+        <TextField label="Email address" name="email" type="email" autoComplete="username" placeholder="you@example.com" error={fe.email || (showErrors ? 'Enter your email address.' : undefined)} />
+        <PasswordField label="Password" name="password" autoComplete="current-password" hint={PASSWORD_HINT} error={fe.password || (showErrors ? 'Enter your password.' : undefined)} />
         <a className="auth-support-link" href="/forgot-password">Forgot password?</a>
         <div className="auth-actions">
           <span>New to Tsumugi? <a className="text-link" href="/register">Create account</a></span>
-          <button className="button button--primary" type="submit">Log in <ArrowUpRight size={16} strokeWidth={2.5} aria-hidden="true" /></button>
+          <button className="button button--primary" type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'} <ArrowUpRight size={16} strokeWidth={2.5} aria-hidden="true" /></button>
         </div>
-        <button className="auth-demo-link" type="button" onClick={() => navigate('/home')}>Continue as demo user</button>
+        <button className="auth-demo-link" type="button" disabled={busy} onClick={() => run(demoLogin)}>Continue as demo user</button>
       </form>
     </AuthShell>
   )
@@ -66,8 +86,9 @@ function LoginPage() {
 
 function RegisterPage() {
   const state = usePreviewState(registerStates.map(([value]) => value))
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const { busy, error, run } = useSubmit()
   const showErrors = state === 'errors'
+  const fe = error?.fields || {}
 
   if (state === 'pending' || state === 'success') {
     const pending = state === 'pending'
@@ -94,25 +115,26 @@ function RegisterPage() {
       currentState={state}
       note="Your project thread starts with a clear place to begin."
     >
-      {showErrors && <FormBanner tone="error" title="Check the highlighted fields" focus>Five fields need attention before an account could be created.</FormBanner>}
-      {state === 'exists' && <FormBanner tone="error" title="That email is already in use" focus>Log in instead, or use a different address.</FormBanner>}
-      <form className="auth-form" noValidate onSubmit={(event) => { event.preventDefault(); setDialogOpen(true) }}>
-        <TextField label="Display name" name="name" autoComplete="name" placeholder="Your name" error={showErrors ? 'Enter a display name.' : undefined} />
-        <TextField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={showErrors ? 'Enter an email address like name@example.com.' : state === 'exists' ? 'This email already has an account.' : undefined} />
-        <PasswordField label="Password" name="password" autoComplete="new-password" hint={PASSWORD_HINT} showRequirements error={showErrors ? 'Choose a stronger password.' : undefined} />
-        <PasswordField label="Confirm password" name="passwordConfirmation" autoComplete="new-password" error={showErrors ? 'The passwords do not match.' : undefined} />
-        <Checkbox name="agreement" error={showErrors ? 'Accept the Terms of Service to continue.' : undefined}>
+      {(showErrors || error?.code === 'VALIDATION_FAILED') && <FormBanner tone="error" title="Check the highlighted fields" focus>Some fields need attention before an account can be created.</FormBanner>}
+      {(state === 'exists' || error?.code === 'EMAIL_TAKEN') && <FormBanner tone="error" title="That email is already in use" focus>Log in instead, or use a different address.</FormBanner>}
+      {error && !['VALIDATION_FAILED', 'EMAIL_TAKEN'].includes(error.code) && <FormBanner tone="error" title="Account creation is unavailable right now" focus>{error.message}</FormBanner>}
+      <form className="auth-form" noValidate onSubmit={(event) => {
+        event.preventDefault()
+        const form = new FormData(event.currentTarget)
+        run(() => register({ ...fieldsOf(form, ['name', 'email', 'password', 'passwordConfirmation']), agreement: form.get('agreement') === 'on' }))
+      }}>
+        <TextField label="Display name" name="name" autoComplete="name" placeholder="Your name" error={fe.name || (showErrors ? 'Enter a display name.' : undefined)} />
+        <TextField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={fe.email || (showErrors ? 'Enter an email address like name@example.com.' : state === 'exists' ? 'This email already has an account.' : undefined)} />
+        <PasswordField label="Password" name="password" autoComplete="new-password" hint={PASSWORD_HINT} showRequirements error={fe.password || (showErrors ? 'Choose a stronger password.' : undefined)} />
+        <PasswordField label="Confirm password" name="passwordConfirmation" autoComplete="new-password" error={fe.passwordConfirmation || (showErrors ? 'The passwords do not match.' : undefined)} />
+        <Checkbox name="agreement" error={fe.agreement || (showErrors ? 'Accept the Terms of Service to continue.' : undefined)}>
           I agree to the <a href="/terms-of-service">Terms of Service</a> and acknowledge the <a href="/privacy-policy">Privacy Policy</a> and <a href="/cookie-and-local-storage-policy">Cookie &amp; Local Storage Policy</a>.
         </Checkbox>
         <div className="auth-actions">
           <span>Already have an account? <a className="text-link" href="/login">Log in</a></span>
-          <button className="button button--primary" type="submit">Create account <ArrowUpRight size={16} strokeWidth={2.5} aria-hidden="true" /></button>
+          <button className="button button--primary" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'} <ArrowUpRight size={16} strokeWidth={2.5} aria-hidden="true" /></button>
         </div>
       </form>
-
-      <PreviewDialog open={dialogOpen} onClose={() => setDialogOpen(false)} title="Account creation isn’t connected yet" actions={<DemoActions onContinue={() => navigate('/home')} />}>
-        <p>This is where a new account would be created. In this demo nothing you entered was read, stored, or sent, and no account exists.</p>
-      </PreviewDialog>
     </AuthShell>
   )
 }

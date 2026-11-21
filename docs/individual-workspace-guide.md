@@ -1,7 +1,7 @@
 # Tsumugi individual workspace guide
 
 **Applies to:** the individual workspace (one person, no team features)
-**Status:** describes the demo. Everything runs on sample data in your browser. Nothing is saved or sent anywhere.
+**Status:** describes the demo. Your account and what you add live in the demo server's memory for this browser session only. Reloading the page, or choosing **Reset demo**, starts again with a clean slate. Don't enter real personal data.
 
 > This guide is the single source for the in-app Help page. Edit this file and the Help page updates with it.
 
@@ -23,7 +23,7 @@ Tsumugi connects the *why* behind your work to the *what you made*. A project ha
 ### 1.2 What this demo does not do
 
 - It does not save anything. Items you add last until you reload the page.
-- You can change tasks in this visit (mark done, change status, move, set a date, flag), and every change has an **Undo**. Other actions, such as editing a project or adding a file, open a **Preview** dialog that says what the real product would do. Nothing is saved.
+- You can change tasks in this visit (mark done, change status, move, set a date, flag), and every change has an **Undo**. You can also edit or delete a task or a project, and create projects from templates. Other actions, such as adding a file, open a **Preview** dialog that says what the real product would do.
 - It has no sign-in, sync, notifications, or file upload yet.
 
 ## 2. Getting around
@@ -310,7 +310,7 @@ Under the cards, **By project** compares status, health, and progress. **How the
 
 ### 12.1 Account
 
-Open the account menu, then **Account and preferences**. You can edit your name and email, the first day of the week, density, reminders, and motion. This page is a preview: edits show an **Edited** chip and a **Reset** link, but nothing is saved.
+Open the account menu, then **Account and preferences**. You can save your name and email, delete your account, or **Reset demo**. The first day of the week, density, reminders, and motion are a preview: edits show an **Edited** chip and a **Reset** link, but nothing is saved.
 
 The **Appearance** card has a **Theme** setting: Follow my device (the default), Light, or Dark. It changes the workspace at once; the landing and sign-in pages stay light. Like everything else in the demo it is not saved, so a reload goes back to following your device.
 
