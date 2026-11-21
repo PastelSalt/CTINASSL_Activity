@@ -1,6 +1,7 @@
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { introFailsafe } from '../../lib/introFailsafe'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -80,8 +81,7 @@ export function initLandingMotion({ scope, onStage, onPinned }) {
         .from('.scene__window', { y: 90, rotation: 5, scale: 0.88, opacity: 0, duration: 1.2, ease: 'back.out(1.3)' }, 0.35)
         .fromTo('.scene__float', { scale: 0.4, opacity: 0, rotation: (i) => [-16, 14, -12][i % 3] }, { scale: 1, opacity: 1, rotation: (i) => [4, -5, 3][i % 3], duration: 0.7, stagger: 0.16, ease: 'back.out(2)' }, 1.05)
       // Failsafe on a plain timer (the animation ticker pauses in background tabs): never leave the hero hidden.
-      const failsafe = window.setTimeout(() => intro.progress(1), 5000)
-      cleanups.push(() => window.clearTimeout(failsafe))
+      cleanups.push(introFailsafe(intro))
 
       const heroPaths = prepareDraw('.scene__thread path')
       heroPaths.forEach(({ path }, i) => gsap.to(path, { strokeDashoffset: 0, duration: 2, delay: 0.5 + i * 0.25, ease: 'power2.inOut' }))

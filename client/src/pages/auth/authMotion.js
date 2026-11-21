@@ -1,5 +1,6 @@
 import { gsap } from 'gsap'
 import { pointerFx } from '../../lib/pointerFx'
+import { introFailsafe } from '../../lib/introFailsafe'
 
 /**
  * Entrance and pointer motion for the authentication pages. Presentation only: it never touches
@@ -25,7 +26,7 @@ export function initAuthMotion({ scope }) {
         .fromTo('.auth-art__chip', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, stagger: 0.14, ease: 'back.out(2)' }, 0.95)
         .from('.auth-meta, .public-footer', { y: 12, opacity: 0, duration: 0.6 }, 1)
       // Failsafe on a plain timer (the animation ticker pauses in background tabs): never leave the form hidden.
-      const failsafe = window.setTimeout(() => intro.progress(1), 4000)
+      const stopFailsafe = introFailsafe(intro)
 
       gsap.utils.toArray('.page-bg__thread path, .auth-art__thread path').forEach((path, index) => {
         const length = path.getTotalLength()
@@ -35,7 +36,7 @@ export function initAuthMotion({ scope }) {
       gsap.to('.page-bg__orb--a', { y: 18, duration: 4.5, ease: 'sine.inOut', yoyo: true, repeat: -1 })
       gsap.to('.page-bg__orb--b', { y: -22, duration: 5.5, ease: 'sine.inOut', yoyo: true, repeat: -1 })
 
-      const cleanups = [() => window.clearTimeout(failsafe)]
+      const cleanups = [stopFailsafe]
       if (fine) {
         cleanups.push(pointerFx({
           root: scope.current,

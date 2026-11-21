@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { pointerFx } from '../../lib/pointerFx'
+import { introFailsafe } from '../../lib/introFailsafe'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -29,7 +30,7 @@ export function initLegalMotion({ scope }) {
         .from('.policy-document__header .eyebrow, .policy-document__description, .policy-document__meta > div', { y: 20, opacity: 0, duration: 0.6, stagger: 0.07 }, 0.65)
         .from('.public-footer', { y: 12, opacity: 0, duration: 0.6 }, 1)
       // Failsafe on a plain timer (not the animation ticker, which pauses in background tabs): never leave the document hidden.
-      const failsafe = window.setTimeout(() => intro.progress(1), 4000)
+      const stopFailsafe = introFailsafe(intro)
 
       gsap.utils.toArray('.page-bg__thread path').forEach((path) => {
         const length = path.getTotalLength()
@@ -51,7 +52,7 @@ export function initLegalMotion({ scope }) {
       const showAll = () => gsap.set('.policy-section', { clearProps: 'all' })
       window.addEventListener('beforeprint', showAll)
 
-      const cleanups = [() => window.removeEventListener('beforeprint', showAll), () => window.clearTimeout(failsafe)]
+      const cleanups = [() => window.removeEventListener('beforeprint', showAll), stopFailsafe]
       if (fine) {
         cleanups.push(pointerFx({ root: scope.current, cursor: scope.current?.querySelector('.cursor') }))
       }
