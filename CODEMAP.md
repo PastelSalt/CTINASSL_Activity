@@ -31,7 +31,7 @@ This document is the maintained index of the current codebase. Update it when fi
 | `docs/plan/frontend/PLAN-A-04L.md` | Quick add, project templates, first run, and command palette |
 | `docs/testing/ux-walkthrough-checklist.md` | Checklist for the keyboard, screen-reader, zoom, motion, and first-impression checks that need a person |
 | `docs/plan/frontend/PLAN-A-05.md` | UX plan (planning only): standards review, findings S1 to S11, backlog W1 to W19, decisions X1 to X8, testing plan |
-| `docs/plan/backend/` | Reserved location for future plan-B backend plans |
+| `docs/plan/backend/PLAN-B-00.md` | Backend master plan (planning only): session-scoped in-memory API, auth, projects/tasks CRUD, frontend integration phases |
 | `docs/` | Draft legal policies for owner/legal review, and `individual-workspace-guide.md` (user guide, rendered at `/help`) |
 | `docs/plan/frontend/` | Frontend plan-A documents for landing, legal, auth, authenticated workspace, and protected user pages |
 | `docs/plan/backend/` | Reserved location for future backend plan-B documents |
