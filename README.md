@@ -8,7 +8,7 @@ The platform is designed for software development, creative writing and visual n
 
 ## Project status
 
-The repository is a **demo** with a Vite and React client and a small Express server. The public landing page, draft legal pages, and an **individual workspace** (one person, no team features) are implemented. Registration, login, and create, read, update, and delete of projects and tasks work against the server, which keeps everything **in memory per browser session**: reloading the page starts a fresh, empty session. Actions outside that scope (files, requirements, milestones, password recovery) still open a "Preview only" dialog. See [PLAN-B-00](docs/plan/backend/PLAN-B-00.md). The product direction and target architecture are in [PROJECT-SPECS.md](PROJECT-SPECS.md).
+The repository pairs a React + Vite client with an Express 5 + MongoDB API (`Server/`). Registered accounts start with a clean workspace and persist in local MongoDB (`tsumugi`, inspectable in MongoDB Compass) using `HttpOnly` session cookies so logins survive browser refreshes. Public demo mode (`/demo` and "Continue as demo user") runs in an isolated in-memory playground that never touches MongoDB. See [PLAN-B-01](docs/plan/backend/PLAN-B-01.md) and [AUDIT-B-01](docs/plan/backend/AUDIT-B-01.md). The product direction and target architecture are in [PROJECT-SPECS.md](PROJECT-SPECS.md).
 
 ## Capabilities
 
@@ -68,6 +68,7 @@ See [CODEMAP.md](CODEMAP.md) for the current implemented source map. Generated d
 ## Requirements
 
 - Node.js with npm
+- Local MongoDB Community Server (listening on `127.0.0.1:27017`; optional MongoDB Compass for inspecting data)
 
 ## Client
 
@@ -96,27 +97,28 @@ Persistent storage, production-grade authentication, email flows, file uploads, 
 
 ## Server
 
-`Server/` is a small Express 5 API (CommonJS, no database). Each browser session gets its own in-memory sandbox, created by `POST /api/sessions`; the client keeps the session id in memory only, so a page reload or a server restart wipes everything while the app keeps working.
+`Server/` is an Express 5 + Mongoose API (CommonJS). Real registered accounts and workspace records persist in MongoDB (`mongodb://127.0.0.1:27017/tsumugi`) with `HttpOnly` session cookies (`tsumugi_sid`), while public demo mode (`POST /api/auth/demo`) runs in an ephemeral in-memory sandbox (`X-Session-Id`).
 
 ```bash
 cd Server
 npm install
-npm start          # http://localhost:8000
-npm test           # node --test: runs the whole register, login, and CRUD path
+npm run db:indexes # optional: sync MongoDB indexes explicitly
+npm start          # http://localhost:8000 (requires local MongoDB running)
+npm test           # node --test against tsumugi_test DB
 ```
 
 Run the client alongside it (`npm run dev` in `client/`); Vite proxies `/api` to port 8000.
 
 | Area | Routes |
 | --- | --- |
-| Session | `POST /api/sessions`, `DELETE /api/sessions/current`, `GET /api/health` |
+| Health & Session | `GET /api/health`, `POST /api/sessions`, `DELETE /api/sessions/current` |
 | Auth | `POST /api/auth/register`, `/login`, `/logout`, `/demo`; `GET /api/auth/me` |
 | Account | `GET`, `PATCH`, `DELETE /api/account` |
 | Workspace | `GET /api/workspace` (snapshot of every record for the signed-in user) |
 | Projects | `GET`, `POST /api/projects`; `GET`, `PATCH`, `DELETE /api/projects/:id` (delete cascades) |
 | Tasks | `GET`, `POST /api/tasks`; `GET`, `PATCH`, `DELETE /api/tasks/:id` |
 
-All routes except sessions and health need the `X-Session-Id` header; data routes also need a logged-in user. Passwords are hashed with scrypt. This is a demo: no persistence, TLS, rate limiting, or email, so do not enter real personal data.
+Passwords are hashed asynchronously with `crypto.scrypt`. Startup fails fast if MongoDB is unreachable.
 
 ## Documentation
 

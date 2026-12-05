@@ -1,9 +1,9 @@
-// Thin fetch wrapper for the Tsumugi demo API (PLAN-B-00). The session id lives in this module only: it is never
-// written to localStorage, a cookie, or the URL, so reloading the page starts a fresh, empty session.
+// Thin fetch wrapper for the Tsumugi API (PLAN-B-01).
+// Real account sessions use HttpOnly cookies (`credentials: 'include'`) so login survives page refreshes.
+// Public demo sessions hold an ephemeral `demoSessionId` in memory only (sent as `X-Session-Id`).
 const BASE = '/api'
 
-let sessionId = null
-let pending = null
+let demoSessionId = null
 
 export class ApiError extends Error {
   constructor(status, code, message, fields) {
@@ -20,7 +20,11 @@ async function send(method, path, body) {
   try {
     response = await fetch(`${BASE}${path}`, {
       method,
-      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(sessionId ? { 'X-Session-Id': sessionId } : {}) },
+      credentials: 'include',
+      headers: {
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(demoSessionId ? { 'X-Session-Id': demoSessionId } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -36,20 +40,10 @@ async function send(method, path, body) {
   return json
 }
 
-/** Creates the session once and returns its id. Concurrent callers share one request. */
-export function ensureSession() {
-  if (sessionId) return Promise.resolve(sessionId)
-  pending ||= send('POST', '/sessions')
-    .then((json) => { sessionId = json.sessionId; return sessionId })
-    .finally(() => { pending = null })
-  return pending
-}
-
-/** Forgets the session id (used after the server discarded it, or on reset). */
-export const forgetSession = () => { sessionId = null }
+export const setDemoSession = (id) => { demoSessionId = id || null }
+export const forgetSession = () => { demoSessionId = null }
 
 async function request(method, path, body) {
-  await ensureSession()
   try {
     return await send(method, path, body)
   } catch (error) {

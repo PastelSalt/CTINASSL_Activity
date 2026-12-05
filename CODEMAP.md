@@ -31,28 +31,34 @@ This document is the maintained index of the current codebase. Update it when fi
 | `docs/plan/frontend/PLAN-A-04L.md` | Quick add, project templates, first run, and command palette |
 | `docs/testing/ux-walkthrough-checklist.md` | Checklist for the keyboard, screen-reader, zoom, motion, and first-impression checks that need a person |
 | `docs/plan/frontend/PLAN-A-05.md` | UX plan (planning only): standards review, findings S1 to S11, backlog W1 to W19, decisions X1 to X8, testing plan |
-| `docs/plan/backend/PLAN-B-00.md` | Backend master plan (implemented): session-scoped in-memory API, auth, projects/tasks CRUD, frontend integration phases |
+| `docs/plan/backend/PLAN-B-00.md` | Backend master plan (superseded storage model): session-scoped in-memory API |
+| `docs/plan/backend/AUDIT-B-01.md` | Backend audit of the in-memory `Server/` implementation prior to MongoDB integration |
+| `docs/plan/backend/PLAN-B-01.md` | MongoDB & MongoDB Compass integration plan (implemented): persistent DB accounts + in-memory demo playground |
 | `docs/` | Draft legal policies for owner/legal review, and `individual-workspace-guide.md` (user guide, rendered at `/help`) |
 | `docs/plan/frontend/` | Frontend plan-A documents for landing, legal, auth, authenticated workspace, and protected user pages |
-| `docs/plan/backend/` | Reserved location for future backend plan-B documents |
-| `Server/` | Express demo API with in-memory, per-session data |
+| `docs/plan/backend/` | Backend audit and plan-B documents |
+| `Server/` | Express 5 API with local MongoDB persistence (real users) and in-memory demo playground |
 | `client/` | React + Vite application |
 
 ## Server
 
-Express 5 demo API. All data lives in memory, in one sandbox per browser session (`X-Session-Id` header). Planned and specified in [PLAN-B-00](docs/plan/backend/PLAN-B-00.md).
+Express 5 API (`Server/`). Real registered accounts and workspace records persist in MongoDB (`tsumugi`) using `HttpOnly` session cookies (`tsumugi_sid` backed by TTL-indexed `sessions`). Public demo mode (`POST /api/auth/demo`) runs in an isolated in-memory playground (`demoSandbox.js`, `X-Session-Id`) with zero database contact. Planned and specified in [PLAN-B-01](docs/plan/backend/PLAN-B-01.md).
 
 | Path | Responsibility |
 | --- | --- |
-| `Server/server.js` | Entry point: builds the app and listens on `PORT` (default 8000) |
-| `Server/src/app.js` | `createApp()`: JSON parsing, the kept class-activity routes (`/`, `/greetings`), `/api` router, JSON 404, error handler |
-| `Server/src/config.js` | Limits: body size, session TTL, session, user, project, and task caps |
-| `Server/src/store/sessions.js` | Session sandboxes in a `Map`: create, get and touch, delete, idle sweep |
-| `Server/src/store/seed.js`, `seed-data.json` | Starter workspace copied to each new account (a dump of `client/.../data/fixtures.js`) |
-| `Server/src/middleware/session.js` | `session` (reads `X-Session-Id`) and `requireUser` |
-| `Server/src/lib/` | `errors.js` (`ApiError`, error shape), `validate.js`, `password.js` (scrypt), `ids.js`, `records.js` (ownership helpers) |
-| `Server/src/routes/` | `health`, `sessions`, `auth`, `account`, `workspace` (snapshot), `projects`, `tasks` |
-| `Server/test/api.test.js` | `node --test` end-to-end test of the whole API |
+| `Server/.env.example` | Environment variable template (`MONGODB_URI`, `MONGODB_TEST_URI`, `PORT`, cookie/CORS/proxy settings) |
+| `Server/server.js` | Entry point: validates config, requires MongoDB connection on startup, listens on `PORT` (default 8000), handles graceful shutdown |
+| `Server/scripts/sync-indexes.js` | Syncs Mongoose indexes across all 8 collections (`npm run db:indexes`) |
+| `Server/src/app.js` | `createApp()`: `helmet`, optional `cors`, `cookie-parser`, JSON parsing, `/api/auth` rate limit, `/api` router, JSON 404, error handler |
+| `Server/src/config.js` | Loads `Server/.env` via `dotenv`; exports MongoDB URIs, cookie/CORS/proxy flags, and limits |
+| `Server/src/db/connect.js` | `connectDb()`, `disconnectDb()`, and `isDbReady()` |
+| `Server/src/models/` | 8 Mongoose models (`User`, `Session`, `Project`, `Milestone`, `Task`, `Requirement`, `File`, `Change`) + `COLLECTION_MODELS` |
+| `Server/src/store/demoSandbox.js` | Ephemeral in-memory sandboxes strictly for public Demo mode: create, get and touch, delete, idle sweep |
+| `Server/src/store/seed.js`, `seed-data.json` | Starter workspace copied exclusively into `demoSandbox` for public Demo mode |
+| `Server/src/middleware/session.js` | `resolveSession` (cookie -> MongoDB `Session`, or `X-Session-Id` -> `demoSandbox`) and `requireUser` |
+| `Server/src/lib/` | `errors.js` (`ApiError` + Mongoose/MongoDB error mapping), `validate.js`, `password.js` (async scrypt), `ids.js`, `records.js` (ownership, serialization, cascade deletes) |
+| `Server/src/routes/` | `health` (reports DB state), `sessions`, `auth`, `account`, `workspace`, `projects`, `tasks` |
+| `Server/test/api.test.js` | `node --test` end-to-end suite running against `MONGODB_TEST_URI` (`tsumugi_test`) |
 
 ## Client
 
@@ -69,8 +75,8 @@ Express 5 demo API. All data lives in memory, in one sandbox per browser session
 | `client/src/app/router.js` | Minimal history-API router: `useLocation`, `navigate`, same-origin link interception, focus-after-navigation flag |
 | `client/src/hooks/` | `usePageMeta` (title/description/robots + heading focus), `usePreviewState` (`?preview=` demo states), `useQueryParam` (view, filter, and selection in the URL), `useMediaQuery` |
 | `client/src/lib/markdown.jsx` | Small Markdown parser/renderer (no raw HTML) used by the legal pages, the Help page, and the document reader |
-| `client/src/lib/api.js` | `fetch` wrapper for `/api`: in-memory session id, `ApiError` with `code` and per-field `fields` |
-| `client/src/lib/auth.js` | In-memory auth state (`useAuth`), `bootstrapSession`, `register`, `login`, `demoLogin`, `logout`, `updateAccount`, `deleteAccount`, `resetDemo` |
+| `client/src/lib/api.js` | `fetch` wrapper for `/api`: `credentials: 'include'` for `HttpOnly` cookie sessions, optional `X-Session-Id` for demo mode, `ApiError` |
+| `client/src/lib/auth.js` | Auth state (`useAuth`), `bootstrapSession` (calls `GET /api/auth/me` on reload), `register`, `login`, `demoLogin`, `logout`, `updateAccount`, `deleteAccount`, `resetDemo` |
 | `client/src/app/WorkspaceGate.jsx`, `DemoEntry.jsx` | Route guard that loads the workspace snapshot; `/demo` entry that logs in the demo user |
 | `client/src/lib/keys.js` | OS-aware keyboard labels (Ctrl or Cmd) |
 | `client/src/lib/pointerFx.js` | Shared pointer effects (cursor, parallax) for landing, auth, and legal pages |

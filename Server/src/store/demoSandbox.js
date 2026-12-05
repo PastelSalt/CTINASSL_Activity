@@ -2,8 +2,8 @@ const config = require('../config');
 const { newSessionId } = require('../lib/ids');
 const { ApiError } = require('../lib/errors');
 
-// Everything lives in this Map. A sandbox is one browser session: its accounts and all of their records.
-// Nothing is persisted; a refresh (new session id) or a server restart starts from empty.
+// Ephemeral in-memory playground strictly for public Demo mode (`POST /api/auth/demo`).
+// Demo users and seeded records never touch MongoDB; refreshing or resetting clears only this sandbox.
 const sessions = new Map();
 
 const emptySandbox = (id) => ({
@@ -29,7 +29,7 @@ function createSession() {
   return sandbox;
 }
 
-/** Returns a live sandbox and refreshes its idle timer, or null when unknown or expired. */
+/** Returns a live demo sandbox and refreshes its idle timer, or null when unknown or expired. */
 function getSession(id) {
   const sandbox = typeof id === 'string' ? sessions.get(id) : undefined;
   if (!sandbox) return null;

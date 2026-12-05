@@ -1,40 +1,81 @@
-const { test, before, after } = require('node:test');
+process.env.NODE_ENV = 'test';
+
+const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const config = require('../src/config');
+const { connectDb, disconnectDb } = require('../src/db/connect');
+const { ALL_MODELS, User, Project, Task, Session } = require('../src/models');
 const { createApp } = require('../src/app');
 
 let server;
 let base;
 
+async function resetDb() {
+  await Promise.all(ALL_MODELS.map((Model) => Model.deleteMany({})));
+}
+
 before(async () => {
+  await connectDb(config.MONGODB_TEST_URI);
+  await resetDb();
   server = createApp().listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
-after(() => server.close());
 
-async function call(method, path, { sid, body } = {}) {
+beforeEach(async () => {
+  await resetDb();
+});
+
+after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await resetDb();
+  await disconnectDb();
+});
+
+function extractCookie(res, existingCookie) {
+  const setCookie = res.headers.get('set-cookie');
+  if (!setCookie) return existingCookie;
+  const pair = setCookie.split(';')[0];
+  if (pair.endsWith('=')) return null;
+  return pair;
+}
+
+async function call(method, path, { cookie, sid, body } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (cookie) headers.Cookie = cookie;
+  if (sid) headers['X-Session-Id'] = sid;
   const res = await fetch(base + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(sid ? { 'X-Session-Id': sid } : {}) },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
-  return { status: res.status, json: text ? JSON.parse(text) : null };
+  return {
+    status: res.status,
+    json: text ? JSON.parse(text) : null,
+    cookie: extractCookie(res, cookie),
+  };
 }
 
-const newSession = async () => (await call('POST', '/sessions')).json.sessionId;
 const PASSWORD = 'Correct-Horse-9';
-const registration = (over = {}) => ({ name: 'Mira', email: 'mira@example.com', password: PASSWORD, passwordConfirmation: PASSWORD, agreement: true, ...over });
+const registration = (over = {}) => ({
+  name: 'Mira',
+  email: 'mira@example.com',
+  password: PASSWORD,
+  passwordConfirmation: PASSWORD,
+  agreement: true,
+  ...over,
+});
 
 async function registered(over) {
-  const sid = await newSession();
-  const res = await call('POST', '/auth/register', { sid, body: registration(over) });
+  const res = await call('POST', '/auth/register', { body: registration(over) });
   assert.equal(res.status, 201);
-  return sid;
+  assert.ok(res.cookie);
+  return res.cookie;
 }
 
 test('health, JSON 404, and malformed JSON', async () => {
-  assert.deepEqual((await call('GET', '/health')).json, { ok: true });
+  assert.deepEqual((await call('GET', '/health')).json, { ok: true, db: 'connected' });
   const missing = await call('GET', '/nope');
   assert.equal(missing.status, 404);
   assert.equal(missing.json.error.code, 'NOT_FOUND');
@@ -42,153 +83,182 @@ test('health, JSON 404, and malformed JSON', async () => {
   assert.equal(res.status, 400);
 });
 
-test('session and auth guards', async () => {
-  assert.equal((await call('GET', '/auth/me')).status, 401);
-  assert.equal((await call('GET', '/auth/me', { sid: 'deadbeef' })).status, 410);
-  const sid = await newSession();
-  const me = await call('GET', '/auth/me', { sid });
+test('auth guards require cookie or demo session', async () => {
+  const me = await call('GET', '/auth/me');
   assert.equal(me.status, 401);
   assert.equal(me.json.error.code, 'AUTH_REQUIRED');
-  assert.equal((await call('GET', '/workspace', { sid })).status, 401);
+  assert.equal((await call('GET', '/workspace')).status, 401);
+  assert.equal((await call('GET', '/auth/me', { sid: 'deadbeef' })).status, 410);
 });
 
-test('register validation, duplicates, login, logout', async () => {
-  const sid = await newSession();
-  const weak = await call('POST', '/auth/register', { sid, body: registration({ password: 'short', passwordConfirmation: 'short', agreement: false, email: 'bad' }) });
+test('register starts clean/empty, validates, persists across login and me', async () => {
+  const weak = await call('POST', '/auth/register', {
+    body: registration({ password: 'short', passwordConfirmation: 'short', agreement: false, email: 'bad' }),
+  });
   assert.equal(weak.status, 400);
   assert.equal(weak.json.error.code, 'VALIDATION_FAILED');
   assert.ok(weak.json.error.fields.password && weak.json.error.fields.email && weak.json.error.fields.agreement);
-  const mismatch = await call('POST', '/auth/register', { sid, body: registration({ passwordConfirmation: 'Different-Pass-1' }) });
+
+  const mismatch = await call('POST', '/auth/register', { body: registration({ passwordConfirmation: 'Different-Pass-1' }) });
   assert.ok(mismatch.json.error.fields.passwordConfirmation);
 
-  const ok = await call('POST', '/auth/register', { sid, body: registration() });
+  const ok = await call('POST', '/auth/register', { body: registration() });
   assert.equal(ok.status, 201);
   assert.equal(ok.json.user.email, 'mira@example.com');
   assert.equal(JSON.stringify(ok.json).includes('passwordHash'), false);
-  assert.equal((await call('GET', '/auth/me', { sid })).json.user.name, 'Mira');
+  assert.ok(ok.cookie);
 
-  const dupe = await call('POST', '/auth/register', { sid, body: registration({ email: 'MIRA@example.com' }) });
+  // Clean account: zero seeded projects/tasks in workspace
+  const ws = await call('GET', '/workspace', { cookie: ok.cookie });
+  assert.equal(ws.status, 200);
+  assert.deepEqual(ws.json.projects, []);
+  assert.deepEqual(ws.json.tasks, []);
+
+  // Cookie restores session on /auth/me (simulates browser refresh)
+  assert.equal((await call('GET', '/auth/me', { cookie: ok.cookie })).json.user.name, 'Mira');
+
+  const dupe = await call('POST', '/auth/register', { body: registration({ email: 'MIRA@example.com' }) });
   assert.equal(dupe.status, 409);
   assert.equal(dupe.json.error.code, 'EMAIL_TAKEN');
 
-  assert.equal((await call('POST', '/auth/logout', { sid })).status, 204);
-  assert.equal((await call('GET', '/auth/me', { sid })).status, 401);
-  const wrong = await call('POST', '/auth/login', { sid, body: { email: 'mira@example.com', password: 'Wrong-Pass-123' } });
+  const loggedOut = await call('POST', '/auth/logout', { cookie: ok.cookie });
+  assert.equal(loggedOut.status, 204);
+  assert.equal((await call('GET', '/auth/me', { cookie: ok.cookie })).status, 401);
+
+  const wrong = await call('POST', '/auth/login', { body: { email: 'mira@example.com', password: 'Wrong-Pass-123' } });
   assert.equal(wrong.status, 401);
   assert.equal(wrong.json.error.code, 'INVALID_CREDENTIALS');
-  const unknown = await call('POST', '/auth/login', { sid, body: { email: 'nobody@example.com', password: PASSWORD } });
+
+  const unknown = await call('POST', '/auth/login', { body: { email: 'nobody@example.com', password: PASSWORD } });
   assert.equal(unknown.json.error.message, wrong.json.error.message);
-  const good = await call('POST', '/auth/login', { sid, body: { email: ' Mira@Example.com ', password: PASSWORD } });
+
+  const good = await call('POST', '/auth/login', { body: { email: ' Mira@Example.com ', password: PASSWORD } });
   assert.equal(good.status, 200);
+  assert.ok(good.cookie);
+  assert.equal((await call('GET', '/auth/me', { cookie: good.cookie })).json.user.email, 'mira@example.com');
 });
 
-test('demo login is seeded', async () => {
-  const sid = await newSession();
-  assert.equal((await call('POST', '/auth/demo', { sid })).status, 200);
+test('public demo playground is seeded in memory and never touches MongoDB', async () => {
+  const demo = await call('POST', '/auth/demo');
+  assert.equal(demo.status, 200);
+  assert.ok(demo.json.sessionId);
+  const sid = demo.json.sessionId;
+
   const ws = await call('GET', '/workspace', { sid });
+  assert.equal(ws.status, 200);
   assert.ok(ws.json.projects.length >= 5 && ws.json.tasks.length >= 10);
+
+  const created = await call('POST', '/projects', { sid, body: { name: 'Demo-only project' } });
+  assert.equal(created.status, 201);
+
+  // Zero documents written to MongoDB for demo mode
+  assert.equal(await User.countDocuments({}), 0);
+  assert.equal(await Project.countDocuments({}), 0);
+  assert.equal(await Task.countDocuments({}), 0);
+  assert.equal(await Session.countDocuments({}), 0);
+
+  assert.equal((await call('DELETE', '/sessions/current', { sid })).status, 204);
+  assert.equal((await call('GET', '/auth/me', { sid })).status, 410);
 });
 
-test('accounts are isolated between sessions and between users', async () => {
-  const a = await registered();
-  const b = await newSession();
-  assert.equal((await call('POST', '/auth/login', { sid: b, body: { email: 'mira@example.com', password: PASSWORD } })).status, 401);
+test('user records are isolated from other users in MongoDB', async () => {
+  const cookieA = await registered();
+  const cookieB = await registered({ email: 'ren@example.com', name: 'Ren' });
 
-  const ws = await call('GET', '/workspace', { sid: a });
-  assert.ok(ws.json.projects.some((p) => p.id === 'project-garden'));
-  assert.equal(JSON.stringify(ws.json).includes('userId'), false);
+  const created = await call('POST', '/projects', { cookie: cookieB, body: { name: 'Ren only' } });
+  assert.equal(created.status, 201);
 
-  // second user in the same session cannot see the first user's records
-  await call('POST', '/auth/logout', { sid: a });
-  const second = await call('POST', '/auth/register', { sid: a, body: registration({ email: 'ren@example.com', name: 'Ren' }) });
-  assert.equal(second.status, 201);
-  const created = await call('POST', '/projects', { sid: a, body: { name: 'Ren only' } });
-  await call('POST', '/auth/logout', { sid: a });
-  await call('POST', '/auth/login', { sid: a, body: { email: 'mira@example.com', password: PASSWORD } });
-  assert.equal((await call('GET', `/projects/${created.json.project.id}`, { sid: a })).status, 404);
-  assert.equal((await call('GET', '/projects', { sid: a })).json.projects.some((p) => p.name === 'Ren only'), false);
+  assert.equal((await call('GET', `/projects/${created.json.project.id}`, { cookie: cookieA })).status, 404);
+  assert.equal((await call('GET', '/projects', { cookie: cookieA })).json.projects.some((p) => p.name === 'Ren only'), false);
 });
 
-test('projects: create, read, update, list, delete with cascade', async () => {
-  const sid = await registered();
-  const bad = await call('POST', '/projects', { sid, body: { name: '' } });
+test('projects: create, read, update, merged date/phase validation, cascade delete', async () => {
+  const cookie = await registered();
+  const bad = await call('POST', '/projects', { cookie, body: { name: '' } });
   assert.equal(bad.status, 400);
   assert.ok(bad.json.error.fields.name);
 
   const created = await call('POST', '/projects', {
-    sid,
-    body: { name: 'Zine two', kind: 'creative', category: 'Creative', milestones: [{ title: 'Outline locked', due: '2026-12-15' }], tasks: [{ title: 'Sketch cover' }, { title: 'Pick paper', due: null }] },
+    cookie,
+    body: {
+      name: 'Zine two',
+      kind: 'creative',
+      category: 'Creative',
+      start: '2026-12-01',
+      end: '2027-01-15',
+      milestones: [{ title: 'Outline locked', due: '2026-12-15' }],
+      tasks: [{ title: 'Sketch cover' }, { title: 'Pick paper', due: null }],
+    },
   });
   assert.equal(created.status, 201);
   const id = created.json.project.id;
   assert.equal(created.json.tasks.length, 2);
   assert.equal(created.json.milestones.length, 1);
 
-  assert.equal((await call('GET', `/projects/${id}`, { sid })).json.project.name, 'Zine two');
-  const patched = await call('PATCH', `/projects/${id}`, { sid, body: { name: 'Zine 2', status: 'Active', id: 'hacked', userId: 'x' } });
+  assert.equal((await call('GET', `/projects/${id}`, { cookie })).json.project.name, 'Zine two');
+  const patched = await call('PATCH', `/projects/${id}`, { cookie, body: { name: 'Zine 2', status: 'Active', id: 'hacked', userId: 'x' } });
   assert.equal(patched.status, 200);
   assert.equal(patched.json.project.name, 'Zine 2');
   assert.equal(patched.json.project.id, id);
-  assert.equal((await call('PATCH', `/projects/${id}`, { sid, body: { status: 'Bogus' } })).status, 400);
-  assert.equal((await call('GET', '/projects', { sid })).json.projects.find((p) => p.id === id).status, 'Active');
 
-  assert.equal((await call('DELETE', `/projects/${id}`, { sid })).status, 204);
-  assert.equal((await call('GET', `/projects/${id}`, { sid })).status, 404);
-  const ws = await call('GET', '/workspace', { sid });
+  // Merged PATCH validation: end before existing start, and phaseIndex out of bounds
+  assert.equal((await call('PATCH', `/projects/${id}`, { cookie, body: { end: '2026-11-01' } })).status, 400);
+  assert.equal((await call('PATCH', `/projects/${id}`, { cookie, body: { phaseIndex: 3 } })).status, 400);
+  assert.equal((await call('PATCH', `/projects/${id}`, { cookie, body: { status: 'Bogus' } })).status, 400);
+  assert.equal((await call('GET', '/projects', { cookie })).json.projects.find((p) => p.id === id).status, 'Active');
+
+  assert.equal((await call('DELETE', `/projects/${id}`, { cookie })).status, 204);
+  assert.equal((await call('GET', `/projects/${id}`, { cookie })).status, 404);
+  const ws = await call('GET', '/workspace', { cookie });
   assert.equal(ws.json.tasks.some((t) => t.projectId === id), false);
   assert.equal(ws.json.milestones.some((m) => m.projectId === id), false);
-
-  // seeded project cascades too
-  assert.equal((await call('DELETE', '/projects/project-garden', { sid })).status, 204);
-  const after = await call('GET', '/workspace', { sid });
-  for (const key of ['tasks', 'milestones', 'requirements', 'files', 'changes']) assert.equal(after.json[key].some((r) => r.projectId === 'project-garden'), false, key);
-  assert.equal((await call('DELETE', '/projects/project-garden', { sid })).status, 404);
 });
 
-test('tasks: create, read, update, filter, delete', async () => {
-  const sid = await registered();
-  assert.equal((await call('POST', '/tasks', { sid, body: { title: 'X', projectId: 'missing' } })).status, 404);
-  assert.equal((await call('POST', '/tasks', { sid, body: { projectId: 'project-garden' } })).status, 400);
-  assert.equal((await call('POST', '/tasks', { sid, body: { title: 'X', projectId: 'project-garden', due: '12/11' } })).status, 400);
+test('tasks: create, read, update, filter, milestone check, delete', async () => {
+  const cookie = await registered();
+  const p1 = (await call('POST', '/projects', { cookie, body: { name: 'Alpha', milestones: [{ title: 'M1' }] } })).json;
+  const p2 = (await call('POST', '/projects', { cookie, body: { name: 'Beta', milestones: [{ title: 'M2' }] } })).json;
+  const projectId = p1.project.id;
+  const otherMilestoneId = p2.milestones[0].id;
 
-  const created = await call('POST', '/tasks', { sid, body: { title: ' Write intro ', projectId: 'project-garden', due: '2026-11-20' } });
+  assert.equal((await call('POST', '/tasks', { cookie, body: { title: 'X', projectId: 'missing' } })).status, 404);
+  assert.equal((await call('POST', '/tasks', { cookie, body: { projectId } })).status, 400);
+  assert.equal((await call('POST', '/tasks', { cookie, body: { title: 'X', projectId, due: '12/11' } })).status, 400);
+
+  const created = await call('POST', '/tasks', { cookie, body: { title: ' Write intro ', projectId, due: '2026-12-20' } });
   assert.equal(created.status, 201);
   const id = created.json.task.id;
   assert.equal(created.json.task.title, 'Write intro');
   assert.equal(created.json.task.status, 'To do');
 
-  assert.equal((await call('GET', `/tasks/${id}`, { sid })).json.task.due, '2026-11-20');
-  const patched = await call('PATCH', `/tasks/${id}`, { sid, body: { status: 'Done', due: null, priority: 'high', notes: 'ok' } });
+  assert.equal((await call('GET', `/tasks/${id}`, { cookie })).json.task.due, '2026-12-20');
+  const patched = await call('PATCH', `/tasks/${id}`, { cookie, body: { status: 'Done', due: null, priority: 'high', notes: 'ok' } });
   assert.equal(patched.status, 200);
   assert.deepEqual([patched.json.task.status, patched.json.task.due, patched.json.task.priority], ['Done', null, 'high']);
-  assert.equal((await call('PATCH', `/tasks/${id}`, { sid, body: { status: 'Finished' } })).status, 400);
-  assert.equal((await call('PATCH', `/tasks/${id}`, { sid, body: { milestoneId: 'm5' } })).status, 400); // another project's milestone
+  assert.equal((await call('PATCH', `/tasks/${id}`, { cookie, body: { status: 'Finished' } })).status, 400);
+  assert.equal((await call('PATCH', `/tasks/${id}`, { cookie, body: { milestoneId: otherMilestoneId } })).status, 400);
 
-  const done = await call('GET', '/tasks?projectId=project-garden&status=Done', { sid });
+  const done = await call('GET', `/tasks?projectId=${projectId}&status=Done`, { cookie });
   assert.ok(done.json.tasks.some((t) => t.id === id));
 
-  assert.equal((await call('DELETE', `/tasks/${id}`, { sid })).status, 204);
-  assert.equal((await call('GET', `/tasks/${id}`, { sid })).status, 404);
-  assert.equal((await call('DELETE', `/tasks/${id}`, { sid })).status, 404);
+  assert.equal((await call('DELETE', `/tasks/${id}`, { cookie })).status, 204);
+  assert.equal((await call('GET', `/tasks/${id}`, { cookie })).status, 404);
+  assert.equal((await call('DELETE', `/tasks/${id}`, { cookie })).status, 404);
 });
 
-test('account: update, conflict, delete removes records', async () => {
-  const sid = await registered();
-  assert.equal((await call('PATCH', '/account', { sid, body: { name: 'Mira K.' } })).json.user.name, 'Mira K.');
-  assert.equal((await call('PATCH', '/account', { sid, body: { email: 'nope' } })).status, 400);
-  await call('POST', '/auth/logout', { sid });
-  await call('POST', '/auth/register', { sid, body: registration({ email: 'other@example.com', name: 'Other' }) });
-  const clash = await call('PATCH', '/account', { sid, body: { email: 'mira@example.com' } });
+test('account: update, conflict, delete removes user, sessions, and records', async () => {
+  await registered();
+  const cookieOther = await registered({ email: 'other@example.com', name: 'Other' });
+  await call('POST', '/projects', { cookie: cookieOther, body: { name: 'Other project' } });
+
+  assert.equal((await call('PATCH', '/account', { cookie: cookieOther, body: { name: 'Other K.' } })).json.user.name, 'Other K.');
+  assert.equal((await call('PATCH', '/account', { cookie: cookieOther, body: { email: 'nope' } })).status, 400);
+
+  const clash = await call('PATCH', '/account', { cookie: cookieOther, body: { email: 'mira@example.com' } });
   assert.equal(clash.status, 409);
 
-  assert.equal((await call('DELETE', '/account', { sid })).status, 204);
-  assert.equal((await call('GET', '/auth/me', { sid })).status, 401);
-  const relogin = await call('POST', '/auth/login', { sid, body: { email: 'other@example.com', password: PASSWORD } });
+  assert.equal((await call('DELETE', '/account', { cookie: cookieOther })).status, 204);
+  assert.equal((await call('GET', '/auth/me', { cookie: cookieOther })).status, 401);
+  const relogin = await call('POST', '/auth/login', { body: { email: 'other@example.com', password: PASSWORD } });
   assert.equal(relogin.status, 401);
-});
-
-test('session delete ends the sandbox', async () => {
-  const sid = await newSession();
-  assert.equal((await call('DELETE', '/sessions/current', { sid })).status, 204);
-  assert.equal((await call('GET', '/auth/me', { sid })).status, 410);
 });

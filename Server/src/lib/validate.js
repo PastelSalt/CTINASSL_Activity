@@ -84,6 +84,18 @@ function projectInput(raw, partial) {
   return out;
 }
 
+/** Validates merged project fields (used on PATCH/create so partial updates cannot break invariants). */
+function validateMergedProject(existing, patch) {
+  const errors = {};
+  const start = patch.start ?? existing.start;
+  const end = patch.end ?? existing.end;
+  const phases = patch.phases ?? existing.phases ?? ['Plan'];
+  const phaseIndex = patch.phaseIndex ?? existing.phaseIndex ?? 0;
+  if (start && end && end < start) errors.end = 'The end date cannot be before the start date.';
+  if (phaseIndex >= phases.length) errors.phaseIndex = 'Choose a valid phase.';
+  if (Object.keys(errors).length) throw fail(errors);
+}
+
 const subtasksOk = (v) => Array.isArray(v) && v.length <= 50 && v.every((s) => isObject(s) && typeof s.text === 'string' && s.text.length <= 200 && typeof s.done === 'boolean');
 
 /** Fields a client may set on a task. `projectId` existence is checked by the route. */
@@ -113,4 +125,4 @@ function taskInput(raw, partial) {
   return out;
 }
 
-module.exports = { body, fail, passwordProblem, validateName, validateEmail, normalizeEmail, projectInput, taskInput, isObject, dateOk, str };
+module.exports = { body, fail, passwordProblem, validateName, validateEmail, normalizeEmail, projectInput, validateMergedProject, taskInput, isObject, dateOk, str };
