@@ -10,7 +10,7 @@ The frontend is a complete static demo: landing, legal, auth, and an **individua
 
 Rules that apply to all work:
 
-- Frontend only for now: no authentication, API, database, persistence, uploads, or analytics. Tasks can be changed in memory with Undo (Ctrl/Cmd+Z, 20 steps); other write actions open a **Preview** dialog with specific wording. Quick add and templates may use **session-only** in-memory state (`data/store.js`), always labelled and lost on reload.
+- Backend is a demo (PLAN-B-00): registration, login, and create/read/update/delete of projects and tasks work against `Server/`, which keeps everything in memory per browser session (a reload starts a fresh session). No database, persistence, uploads, or analytics. Task changes apply at once with Undo (Ctrl/Cmd+Z, 20 steps; Undo is saved too); other write actions (files, requirements, milestones, recovery) open a **Preview** dialog with specific wording. Workspace data comes from the server through `data/store.js` and is lost on reload.
 - The individual workspace never shows team concepts (people, assignees, roles, access). A team workspace is a future, separate type.
 - Keep `LOG.md`, `CODEMAP.md`, and `README.md` current with every change ([`INSTRUCTIONS.md`](INSTRUCTIONS.md)).
 - Visual language: Fredoka, warm paper canvas, flat colour (no gradients), ink outlines for selected elements, pastel accents, Lucide icons, 12px minimum text, targets of at least 24px, restrained motion that respects `prefers-reduced-motion`.
@@ -61,5 +61,5 @@ Old workspace paths redirect: `/dashboard` to `/home`, `/milestones` to `/projec
 - Not built from the plans: Account view tabs (04K; Account is one page of cards), `workspaceId` and `canAccess()` in the fixtures, a task row menu, delete and Edit for tasks.
 - Not yet done: user testing against the success measures in PLAN-A-04 section 14, a screen-reader pass, reduced-motion review, and checks at 390 and 1536px.
 - Legal pages are drafts (`LEGAL_STATUS = 'draft'`, `noindex`); `npm run check:legal` warns about unresolved placeholders.
-- Backend (`Server/`) is only a placeholder `package.json`. Backend plans go in `docs/plan/backend/` as PLAN-B documents.
+- Backend (`Server/`) is the PLAN-B-00 demo API (see `README.md` for routes and how to run it). Backend plans go in `docs/plan/backend/` as PLAN-B documents.
 - Open product questions are in RESEARCH.md section 8 (one individual workspace per account or several, converting to a team later, read-only sharing and export).

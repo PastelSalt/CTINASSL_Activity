@@ -252,3 +252,7 @@
 .coverage td { vertical-align: middle; }
 .coverage__open { min-height: 32px; }
 .req-id { font-size: 12px; }
+
+/* Destructive action (PLAN-B-00 F6): same shape as other buttons, in the danger tone. */
+.button--danger { color: var(--paper); background: var(--danger); box-shadow: 2px 3px 0 var(--line); }
+.button--danger:disabled { opacity: 0.6; }

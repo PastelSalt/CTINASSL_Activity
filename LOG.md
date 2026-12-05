@@ -346,4 +346,31 @@ This file records actions made in the repository. Entries are chronological; eac
 
 - **Implemented** PLAN-A-05 fourth batch (owner: keep continuing with everything that does not need their intervention). **W19** a "Changes this visit" list with Undo on Home (history entries now carry their message). **W16** icon rail from 768px (rail and phone-bar media queries moved from 1024 to 768; page padding stays 24px until 1024; toast offset only below 768). **PLAN-A-04F** Specs Coverage matrix (`?mode=coverage`, text plus icon gaps). **PLAN-A-04H** comparison empty state for changes without a diff. **New** `docs/testing/ux-walkthrough-checklist.md` for the checks that need a person (keyboard only, screen reader, zoom, motion and theme, first impressions, how to record results). Audit at 768 and 375px found coverage-matrix links under 32px and a 11px code chip (`.req-id` now 12px); fixed. Verified: changes list and Undo, 768px rail layout, matrix, comparison empty state. Not done and needs a person: the walkthroughs, W10 by hand, W17 sessions, W18 (Home title test); W14 waits for session results.
 
+## 2026-11-21
+
+- **Created** branch `backend-dev`.
+- **Created** `docs/plan/backend/PLAN-B-00.md`, the backend master plan: a session-scoped, in-memory Express API in `Server/` for register, login, and CRUD on projects and tasks (plus account), with the frontend integration phases for `client/`. Planning only; no code was written.
+- **Validation:** Documentation-only change; no build or test command was required.
+- **Implemented** PLAN-B-00 (owner: "go with the defaults, start coding"). Backend in `Server/`: `src/app.js`, `config.js`, `lib/` (errors, ids, password, validate, records), `store/` (sessions, seed, `seed-data.json` dumped from `fixtures.js`), `middleware/session.js`, `routes/` (health, sessions, auth, account, workspace, projects, tasks), `test/api.test.js`; `server.js` now builds the app; removed the hard-coded `/login`; added `npm test`.
+- **Implemented** the frontend integration in `client/`: `src/lib/api.js`, `src/lib/auth.js`, `src/app/WorkspaceGate.jsx`, `src/app/DemoEntry.jsx` (route `/demo`), `quickadd/RecordDialogs.jsx`; rewrote `data/store.js` around the API; wired `AuthPage.jsx`, `AccountPage.jsx`, `WorkspaceShell.jsx` (Log out, Reset demo), `records.jsx`, `ProjectPage.jsx`, `TasksPage.jsx`, `QuickAdd.jsx`, `NewProjectDialog.jsx`; added the `/api` proxy to `vite.config.js` and `.button--danger` to `workspace-pages.css`; landing "Explore the demo" links now go to `/demo`.
+- **Updated** `README.md`, `CODEMAP.md`, `CONTEXT.md`, `client/README.md`, `docs/individual-workspace-guide.md`, and `docs/plan/backend/PLAN-B-00.md` (section 14) to match.
+- **Validation:** `npm test` in `Server/` (9 passing); `npm run lint` and `npm run build` in `client/` (clean); Playwright end-to-end run against both servers passed (guard, register, CRUD for projects and tasks, account save and delete, login errors, demo entry, reload reset). The only browser console error was the intentional wrong-password 401.
+
+## 2026-11-25
+
 - **Fixed** (2026-11-25, `Server/server.js`) `POST /users` always answering "Missing required fields": the `/users` router was mounted before `express.json()` and `express.urlencoded()`, so `req.body` was undefined. The parsers now come first and the router is mounted once. Verified with a temporary-port probe that wrote nothing to the database.
+
+## 2026-12-03
+
+- **Created** [AUDIT-B-01.md](docs/plan/backend/AUDIT-B-01.md) (full audit of `Server/` on `backend-dev`) and [PLAN-B-01.md](docs/plan/backend/PLAN-B-01.md) (deployment-ready local MongoDB + MongoDB Compass integration plan).
+- **Installed** `mongoose`, `dotenv`, `cookie-parser`, `helmet`, `cors`, and `express-rate-limit` in `Server/`; added `Server/.env.example`, `Server/.env` (gitignored), and `npm run db:indexes` (`Server/scripts/sync-indexes.js`).
+- **Implemented** MongoDB persistence for real registered accounts (`Server/src/db/connect.js`, 8 Mongoose models under `Server/src/models/`, async `crypto.scrypt` in `Server/src/lib/password.js`, MongoDB error mapping in `Server/src/lib/errors.js`, child-first project cascade deletes in `Server/src/lib/records.js`, merged project date/phase validation in `Server/src/lib/validate.js`, `HttpOnly` cookie sessions in `Server/src/middleware/session.js`, mandatory startup DB connection and graceful shutdown in `Server/server.js`, and security headers/CORS/auth rate limiting in `Server/src/app.js`).
+- **Preserved** public Demo mode (`POST /api/auth/demo`) strictly in memory via `Server/src/store/demoSandbox.js` (zero MongoDB reads/writes); removed legacy `GET /` and `POST /greetings` routes and replaced fixed `DEMO_DAY` with real ISO dates; real registrations start with an empty workspace.
+- **Updated** `client/src/lib/api.js` (`credentials: 'include'`, memory-only `demoSessionId` for demo mode) and `client/src/lib/auth.js` (`bootstrapSession()` hydrates `GET /api/auth/me` so real users stay logged in across refresh).
+- **Updated** `Server/test/api.test.js` (against `MONGODB_TEST_URI`), `CODEMAP.md`, `README.md`, and `docs/plan/backend/PLAN-B-01.md`.
+- **Validation:** `node --check` passed on all `Server/` JS files; `node Server/server.js` failed fast with exit code `1` (`ECONNREFUSED 127.0.0.1:27017`) while the `MongoDB` service is stopped; `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` passed cleanly. `Start-Service MongoDB` requires Administrator privileges (`Cannot open MongoDB service on computer '.'`), so `npm.cmd --prefix Server run db:indexes` and `npm.cmd --prefix Server test` are ready to run once the `MongoDB` service is started.
+
+## 2026-12-05
+
+- **Verified** local MongoDB integration (`PLAN-B-01`): `npm.cmd --prefix Server run db:indexes` synced indexes for all 8 collections (`users`, `sessions`, `projects`, `milestones`, `tasks`, `requirements`, `files`, `changes`) in `tsumugi`, and `npm.cmd --prefix Server test` passed all 8 end-to-end tests (`pass 8`, `fail 0`) against `tsumugi_test`.
+- **Updated** `docs/plan/backend/PLAN-B-01.md` status.

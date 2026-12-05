@@ -22,7 +22,7 @@ function ProjectCard({ project }) {
   const health = projectHealth(project.id)
   return (
     <a className={`card project-card tone-${project.tone}`} href={`/projects/${project.id}`}>
-      <span className="project-card__top"><span className="eyebrow">{project.category}</span>{project.session && <span className="session-tag">Session only</span>}</span>
+      <span className="project-card__top"><span className="eyebrow">{project.category}</span></span>
       <h3>{project.name}</h3>
       <p>{project.description}</p>
       <span className="chip-list">

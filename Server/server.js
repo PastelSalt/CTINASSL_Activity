@@ -1,53 +1,39 @@
-const express = require('express');
-const connectDB = require('./components/config/dbConnect');
-const userRoutes = require('./components/controller/userController');
+const config = require('./src/config');
+const { connectDb, disconnectDb } = require('./src/db/connect');
+const { createApp } = require('./src/app');
 
-const app = express();
+async function start() {
+  config.validateConfig();
 
-connectDB();
-
-// Body parsers must come before the routes, or req.body is undefined.
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-app.use('/users', userRoutes);
-
-app.get('/', (req, res) => {
-  res.send('Hello!');
-});
-
-
-app.post('/login', (req, res) => {
-  const { username, password } = req.body || {};
-  
-  if (username === 'admin' && password === 'password') {
-    res.status(200).json({
-      message: 'Login successful!'
-    });
-  } else {
-    res.status(401).json({
-      message: 'Invalid credential'
-    });
+  try {
+    await connectDb(config.MONGODB_URI);
+    console.log(`Connected to MongoDB (${config.MONGODB_URI})`);
+  } catch (error) {
+    console.error(`Failed to connect to MongoDB at ${config.MONGODB_URI}: ${error.message}`);
+    console.error('Ensure your local MongoDB service is running (e.g. Start-Service MongoDB) and try again.');
+    process.exit(1);
   }
-});
 
-app.post('/greetings', (req, res) => {
-  const { name, course, section } = req.body || {};
-
-  res.status(200).json({
-    name: name,
-    course: course,
-    section: section,
-    messages: `Hello, ${name} from ${course} section ${section}!`
+  const app = createApp();
+  const server = app.listen(config.PORT, (error) => {
+    if (error) {
+      console.error('Error starting the server:', error);
+      process.exit(1);
+    } else {
+      console.log(`Server is running on http://localhost:${config.PORT}`);
+    }
   });
-});
 
+  const shutdown = async (signal) => {
+    console.log(`\nReceived ${signal}, shutting down...`);
+    server.close(async () => {
+      await disconnectDb();
+      process.exit(0);
+    });
+  };
 
-app.listen(8000, error => {
-  if (error) {
-    console.error('Error starting the server:', error);
-  } else {
-    console.log(`Server is running on http://localhost:8000`);
-  }
-});
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
 
+start();

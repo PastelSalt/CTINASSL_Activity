@@ -8,19 +8,25 @@ export default function NewProjectDialog({ open, onClose }) {
   const [kind, setKind] = useState('software')
   const [name, setName] = useState('')
 
-  const create = (event) => {
+  const [error, setError] = useState('')
+  const create = async (event) => {
     event.preventDefault()
     const template = templates.find((t) => t.kind === kind)
     const title = name.trim() || `Untitled ${template.label.toLowerCase()} project`
     const milestones = template.milestone ? [{ title: template.milestone, due: '2026-12-15' }] : []
-    const id = addProject(
-      { name: title, kind: template.kind, category: template.category, status: 'Planning', phases: template.phases, description: `${template.label} project created from a template.` },
-      milestones,
-      template.tasks.map((t) => ({ title: t, due: null })),
-    )
-    setName('')
-    onClose()
-    navigate(`/projects/${id}`)
+    try {
+      const id = await addProject(
+        { name: title, kind: template.kind, category: template.category, status: 'Planning', phases: template.phases, description: `${template.label} project created from a template.` },
+        milestones,
+        template.tasks.map((t) => ({ title: t, due: null })),
+      )
+      setName('')
+      setError('')
+      onClose()
+      navigate(`/projects/${id}`)
+    } catch (e) {
+      setError(e.message)
+    }
   }
 
   return (
@@ -36,7 +42,7 @@ export default function NewProjectDialog({ open, onClose }) {
           ))}
         </fieldset>
         <label className="field"><span>Project name</span><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Give it a short name" autoComplete="off" /></label>
-        <p className="muted">Created for this session only. It disappears when you reload.</p>
+        {error ? <p className="field-error" role="alert">{error}</p> : <p className="muted">Saved to this session. A page reload starts a fresh one.</p>}
         <div className="ws-modal__actions"><button className="button button--small button--secondary" type="button" onClick={onClose}>Cancel</button><button className="button button--small button--primary" type="submit">Create project</button></div>
       </form>
     </Modal>

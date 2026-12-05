@@ -8,7 +8,7 @@ The platform is designed for software development, creative writing and visual n
 
 ## Project status
 
-The repository is a **frontend-only demo** built with Vite and React. The public landing page, demo-mode authentication pages, draft legal pages, and an **individual workspace** (one person, no team features) are implemented on placeholder data. Nothing is saved or sent anywhere; actions that would write open a "Preview only" dialog. There is no backend yet. The product direction and target architecture are in [PROJECT-SPECS.md](PROJECT-SPECS.md).
+The repository pairs a React + Vite client with an Express 5 + MongoDB API (`Server/`). Registered accounts start with a clean workspace and persist in local MongoDB (`tsumugi`, inspectable in MongoDB Compass) using `HttpOnly` session cookies so logins survive browser refreshes. Public demo mode (`/demo` and "Continue as demo user") runs in an isolated in-memory playground that never touches MongoDB. See [PLAN-B-01](docs/plan/backend/PLAN-B-01.md) and [AUDIT-B-01](docs/plan/backend/AUDIT-B-01.md). The product direction and target architecture are in [PROJECT-SPECS.md](PROJECT-SPECS.md).
 
 ## Capabilities
 
@@ -59,7 +59,7 @@ The backend should be organized by business domain, including authentication, us
 ├── CODEMAP.md         Developer and agent codebase index
 ├── CONTEXT.md         Portable handoff for continuing the work
 ├── docs/              Legal drafts, the individual workspace guide, and plans
-├── Server/            Initial server package configuration
+├── Server/            Express demo API: in-memory, per-session accounts and workspace data
 └── client/            React + Vite client
 ```
 
@@ -68,6 +68,7 @@ See [CODEMAP.md](CODEMAP.md) for the current implemented source map. Generated d
 ## Requirements
 
 - Node.js with npm
+- Local MongoDB Community Server (listening on `127.0.0.1:27017`; optional MongoDB Compass for inspecting data)
 
 ## Client
 
@@ -92,11 +93,32 @@ The current client is a code-split React app with in-app navigation (no full pag
 - **Auth pages** — `/login`, `/register`, `/forgot-password`, `/reset-password` in demo mode: nothing typed is read, stored, or sent. Append `?preview=<state>` (or use the "Preview states" list) to view error and result layouts.
 - **Demo workspace** — an individual workspace with five destinations: Home, Projects (with a project page: Overview, Work, Specs, Files, History), Tasks, Library, and Insights, with Account and Help in the account menu at the bottom of the left rail. Tasks includes a month calendar, and `/help` renders the full guide in `docs/individual-workspace-guide.md`. Press `Q` to quick add a task (single-key shortcuts can be turned off), `Ctrl/Cmd+K` to search or jump, `?` for all shortcuts, and `Ctrl/Cmd+Z` to undo a task change. Everything is drawn from placeholder data; additions made with Quick add or a template last for the session only. Add `?dev` to the URL (or use Account) for the developer-tools bar.
 
-Real authentication, backend integration, analytics, durable sessions, saving, and final legal publication remain unimplemented.
+Persistent storage, production-grade authentication, email flows, file uploads, analytics, and final legal publication remain unimplemented.
 
 ## Server
 
-The `Server/` directory currently contains only the initial CommonJS `package.json`. No Express application, API routes, database integration, authentication, or server runtime entry point is implemented yet.
+`Server/` is an Express 5 + Mongoose API (CommonJS). Real registered accounts and workspace records persist in MongoDB (`mongodb://127.0.0.1:27017/tsumugi`) with `HttpOnly` session cookies (`tsumugi_sid`), while public demo mode (`POST /api/auth/demo`) runs in an ephemeral in-memory sandbox (`X-Session-Id`).
+
+```bash
+cd Server
+npm install
+npm run db:indexes # optional: sync MongoDB indexes explicitly
+npm start          # http://localhost:8000 (requires local MongoDB running)
+npm test           # node --test against tsumugi_test DB
+```
+
+Run the client alongside it (`npm run dev` in `client/`); Vite proxies `/api` to port 8000.
+
+| Area | Routes |
+| --- | --- |
+| Health & Session | `GET /api/health`, `POST /api/sessions`, `DELETE /api/sessions/current` |
+| Auth | `POST /api/auth/register`, `/login`, `/logout`, `/demo`; `GET /api/auth/me` |
+| Account | `GET`, `PATCH`, `DELETE /api/account` |
+| Workspace | `GET /api/workspace` (snapshot of every record for the signed-in user) |
+| Projects | `GET`, `POST /api/projects`; `GET`, `PATCH`, `DELETE /api/projects/:id` (delete cascades) |
+| Tasks | `GET`, `POST /api/tasks`; `GET`, `PATCH`, `DELETE /api/tasks/:id` |
+
+Passwords are hashed asynchronously with `crypto.scrypt`. Startup fails fast if MongoDB is unreachable.
 
 ## Documentation
 

@@ -10,11 +10,13 @@ const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage'))
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage'))
 const CookiePolicyPage = lazy(() => import('./pages/legal/CookieAndLocalStoragePolicyPage'))
-const WorkspaceApp = lazy(() => import('./pages/workspace/WorkspaceApp'))
+const WorkspaceGate = lazy(() => import('./app/WorkspaceGate'))
+const DemoEntry = lazy(() => import('./app/DemoEntry'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 const staticRoutes = {
   '/': LandingPage,
+  '/demo': DemoEntry,
   '/login': LoginPage,
   '/register': RegisterPage,
   '/forgot-password': ForgotPasswordPage,
@@ -48,7 +50,7 @@ function Route({ pathname }) {
   if (Page) return <Page />
 
   if (legacyRedirects[pathname]) return <Redirect to={legacyRedirects[pathname]} />
-  if (workspacePaths.includes(pathname) || /^\/projects\/[^/]+$/.test(pathname)) return <WorkspaceApp pathname={pathname} />
+  if (workspacePaths.includes(pathname) || /^\/projects\/[^/]+$/.test(pathname)) return <WorkspaceGate pathname={pathname} />
   return <NotFoundPage />
 }
 

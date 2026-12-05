@@ -14,12 +14,16 @@ export default function QuickAdd({ open, onClose, projectId }) {
   const parsed = parseQuickAdd(text, fallback)
   const project = projects.find((p) => p.id === parsed.projectId)
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    if (!parsed.title) return
-    addTask({ title: parsed.title, priority: parsed.priority, due: parsed.due, projectId: parsed.projectId })
-    setMessage(`Added “${parsed.title}” to ${project?.name ?? 'your project'} for this session.`)
-    setText('')
+    if (!parsed.title || !parsed.projectId) return
+    try {
+      await addTask({ title: parsed.title, priority: parsed.priority, due: parsed.due, projectId: parsed.projectId })
+      setMessage(`Added “${parsed.title}” to ${project?.name ?? 'your project'}.`)
+      setText('')
+    } catch (e) {
+      setMessage(`That didn’t save: ${e.message}`)
+    }
   }
 
   return (
